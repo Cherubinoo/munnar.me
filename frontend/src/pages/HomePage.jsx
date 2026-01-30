@@ -166,10 +166,12 @@ const HomePage = () => {
               }}
             >
               <h1 style={{
-                fontSize: isMobile ? '3rem' : '5rem',
+                fontSize: isMobile ? '4.5rem' : '9rem',
                 marginBottom: '1rem',
                 textShadow: '0 4px 10px rgba(0,0,0,0.3)',
-                lineHeight: 1.1
+                lineHeight: 1,
+                fontFamily: 'var(--font-display)',
+                fontWeight: '400'
               }}>
                 munnar.me
               </h1>

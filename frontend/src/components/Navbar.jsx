@@ -71,7 +71,7 @@ const Navbar = () => {
     }}>
       {/* Logo */}
       <NavLink to="/" style={{ textDecoration: 'none', zIndex: 1001 }}>
-        <h2 style={{ color: 'white', margin: 0, fontSize: '1.5rem', fontWeight: 'bold' }}>munnar.me</h2>
+        <h2 style={{ color: 'white', margin: 0, fontSize: '2.2rem', fontWeight: '400', fontFamily: 'var(--font-display)' }}>munnar.me</h2>
       </NavLink>
 
       {/* Navigation Container */}

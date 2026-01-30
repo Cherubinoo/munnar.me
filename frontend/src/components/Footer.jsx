@@ -5,7 +5,7 @@ const Footer = () => {
     <footer style={{ padding: '4rem 1rem', background: 'black', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '3rem' }}>
         <div>
-          <h3 style={{ fontSize: '1.5rem', marginBottom: '1rem', color: 'white' }}>Munnar.me</h3>
+          <h3 style={{ fontSize: '2.5rem', marginBottom: '1rem', color: 'white', fontFamily: 'var(--font-display)', fontWeight: '400' }}>Munnar.me</h3>
           <p style={{ color: 'var(--text-secondary)', maxWidth: '300px' }}>Curating the finest experiences in the heart of Kerala's tea gardens.</p>
         </div>
         <div>
