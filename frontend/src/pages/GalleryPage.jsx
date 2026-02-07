@@ -1,27 +1,167 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react'; // Add useEffect
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLocation, useNavigate } from 'react-router-dom'; // Add useLocation, useNavigate
+import confetti from 'canvas-confetti';
 import { ALL_SPOTS } from '../data/spots';
+import { API_ENDPOINTS } from '../config/api';
+import { useAuth } from '../context/AuthContext';
+import AuthModal from '../components/AuthModal';
+import DeleteWidget from '../components/DeleteWidget';
 
 const GalleryPage = () => {
     const [selectedTrail, setSelectedTrail] = useState(0);
     const [visitedSpots, setVisitedSpots] = useState([]);
     const [hoveredSpot, setHoveredSpot] = useState(null);
+    const [authModalOpen, setAuthModalOpen] = useState(false);
+    const [completionModalOpen, setCompletionModalOpen] = useState(false);
+    const [pageContent, setPageContent] = useState({
+        title: 'Curate Your Journey',
+        description: 'Mark your milestones. Watch the path unfold.'
+    });
+
+    const navigate = useNavigate();
+    const { user, deleteJourney, refreshUserJourneys } = useAuth();
+
+    // Refresh journeys on mount to ensure sync with DB
+    useEffect(() => {
+        if (user?.id) {
+            refreshUserJourneys(user.id);
+        }
+    }, [user?.id]);
 
     // Trail Data Configuration
-    const trails = [
+    const [allSpots, setAllSpots] = useState([]); // Store all available spots
+
+    // Trail Data Configuration
+    const [dynamicTrails, setDynamicTrails] = useState([]);
+    const defaultTrails = [
         { id: 0, name: "Misty Beginnings", spots: ALL_SPOTS.slice(0, 3) },
         { id: 1, name: "Heart of Munnar", spots: ALL_SPOTS.slice(3, 7) },
         { id: 2, name: "The High Peaks", spots: ALL_SPOTS.slice(7, 12) }
     ];
 
-    const currentSpots = trails[selectedTrail].spots;
+    const location = useLocation(); // Import useLocation
+    const trails = dynamicTrails.length > 0 ? [...dynamicTrails, ...(user?.trails || [])] : [...defaultTrails, ...(user?.trails || [])];
+
+    console.log("GalleryPage Trails Updated:", trails.map(t => t.id));
+
+    // Handle Deep Linking
+    useEffect(() => {
+        if (location.state?.trailId) {
+            const linkedTrailId = location.state.trailId;
+            // Check if trail exists
+            if (trails.find(t => t.id === linkedTrailId)) {
+                setSelectedTrail(linkedTrailId);
+            }
+        }
+    }, [location.state, trails]);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                // Fetch Spots first
+                const spotsRes = await fetch(API_ENDPOINTS.SPOTS);
+                let fetchedSpots = [];
+                if (spotsRes.ok) {
+                    const data = await spotsRes.json();
+                    fetchedSpots = data.results || data;
+                    setAllSpots(fetchedSpots);
+                }
+
+                // Fetch Content for Packages
+                const contentRes = await fetch(API_ENDPOINTS.CONTENT_JOURNEY);
+                if (contentRes.ok) {
+                    const data = await contentRes.json();
+
+                    setPageContent({
+                        title: data.timeline_title || 'Curate Your Journey',
+                        description: data.timeline_description || 'Mark your milestones. Watch the path unfold.'
+                    });
+
+                    // Map packages to trails
+                    if (data.packages && data.packages.length > 0) {
+                        const apiTrails = data.packages.map((pkg, index) => {
+                            // Map spot IDs to actual spot objects
+                            // Backend now returns full spot objects, not IDs
+                            const pkgSpots = pkg.spots || [];
+                            // Ensure they are valid spot objects if needed, but serializer handles it.
+
+                            // Backend returns snake_case, frontend component expects camelCase
+                            const mappedSpots = pkgSpots.map(s => ({
+                                ...s,
+                                timing: s.ideal_time || s.timing,
+                                idealTime: s.ideal_time,
+                                rushHour: s.rush_hour,
+                                // Ensure image has a fallback
+                                image: s.image || '/frames/1.png'
+                            }));
+
+                            return {
+                                id: pkg.id || index,
+                                name: pkg.title,
+                                spots: mappedSpots
+                            };
+                        });
+                        setDynamicTrails(apiTrails);
+                        // Set initial selection to first dynamic trail if available
+                        if (apiTrails.length > 0 && selectedTrail === 0) {
+                            setSelectedTrail(apiTrails[0].id);
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load data', error);
+            }
+        };
+        fetchData();
+    }, []);
+
+    // Ensure selectedTrail is valid (if user trails change)
+    const currentTrail = trails.find(t => t.id === selectedTrail) || trails[0];
+    const currentSpots = currentTrail?.spots || [];
 
     const toggleVisited = (id) => {
-        if (visitedSpots.includes(id)) {
-            setVisitedSpots(visitedSpots.filter(sid => sid !== id));
-        } else {
-            setVisitedSpots([...visitedSpots, id]);
+        if (!user) {
+            setAuthModalOpen(true);
+            return;
         }
+
+        let newVisited;
+        if (visitedSpots.includes(id)) {
+            newVisited = visitedSpots.filter(sid => sid !== id);
+        } else {
+            newVisited = [...visitedSpots, id];
+        }
+        setVisitedSpots(newVisited);
+
+        // Check for completion
+        const allCurrentSpotIds = currentSpots.map(s => s.id);
+        const isComplete = allCurrentSpotIds.every(sid => newVisited.includes(sid));
+
+        if (isComplete && !completionModalOpen) {
+            triggerCelebration();
+        }
+    };
+
+    const triggerCelebration = () => {
+        setCompletionModalOpen(true);
+        const duration = 3 * 1000;
+        const animationEnd = Date.now() + duration;
+        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 2000 };
+
+        const randomInRange = (min, max) => Math.random() * (max - min) + min;
+
+        const interval = setInterval(function () {
+            const timeLeft = animationEnd - Date.now();
+
+            if (timeLeft <= 0) {
+                return clearInterval(interval);
+            }
+
+            const particleCount = 50 * (timeLeft / duration);
+            confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
+            confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+        }, 250);
     };
 
     // Calculate Curve Points
@@ -130,14 +270,63 @@ const GalleryPage = () => {
             {/* Header */}
             <div style={{ maxWidth: '1200px', margin: '0 auto', width: '100%', textAlign: 'center', marginBottom: '2rem' }}>
                 <h2 style={{ fontSize: '3.5rem', marginBottom: '1rem', background: 'linear-gradient(to right, var(--text-primary), var(--text-secondary))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                    Curate Your Journey
+                    {pageContent.title}
                 </h2>
                 <p style={{ fontSize: '1.2rem', color: 'var(--text-secondary)', maxWidth: '600px', margin: '0 auto 2rem' }}>
-                    Mark your milestones. Watch the path unfold.
+                    {pageContent.description}
                 </p>
 
+                {/* User Actions for Custom Trails */}
+                {currentTrail && (currentTrail.user_id === user?.id || (user && currentTrail.id && String(currentTrail.id).startsWith('trail_'))) && (
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginBottom: '2rem' }}>
+                        <button
+                            onClick={() => navigate('/customize-path', { state: { journeyId: currentTrail.id, journeyData: currentTrail } })}
+                            style={{
+                                background: 'transparent',
+                                border: '1px solid var(--accent-color)',
+                                color: 'var(--text-primary)',
+                                padding: '8px 16px',
+                                borderRadius: '20px',
+                                cursor: 'pointer',
+                                fontSize: '0.9rem',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px'
+                            }}
+                        >
+                            ✏️ Edit Trip
+                        </button>
+                        <DeleteWidget
+                            onDelete={async () => {
+                                await deleteJourney(currentTrail.id);
+                                if (defaultTrails.length > 0) setSelectedTrail(defaultTrails[0].id);
+                            }}
+                        />
+                    </div>
+                )}
+
                 {/* Trail Selector (Tabs) */}
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem', alignItems: 'center' }}>
+                    <button
+                        onClick={() => navigate('/customize-path')}
+                        style={{
+                            padding: '12px 24px',
+                            borderRadius: '30px',
+                            border: '1px dashed var(--accent-color)',
+                            cursor: 'pointer',
+                            fontSize: '1rem',
+                            fontWeight: '600',
+                            background: 'transparent',
+                            color: 'var(--accent-color)',
+                            transition: 'all 0.3s ease',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px'
+                        }}
+                    >
+                        + New Trip
+                    </button>
+                    <div style={{ width: '1px', height: '30px', background: 'rgba(0,0,0,0.1)', margin: '0 10px' }}></div>
                     {trails.map((trail) => (
                         <button
                             key={trail.id}
@@ -308,6 +497,50 @@ const GalleryPage = () => {
                 </div>
 
             </div>
+
+            {/* Completion Modal */}
+            <AnimatePresence>
+                {completionModalOpen && (
+                    <div style={{
+                        position: 'fixed', inset: 0, zIndex: 2000,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        pointerEvents: 'none' // Allow confetti click-through mostly, but maybe button needs clicks
+                    }}>
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.5, y: 100 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.5, y: 100 }}
+                            style={{
+                                background: 'rgba(255, 255, 255, 0.95)',
+                                backdropFilter: 'blur(20px)',
+                                padding: '3rem',
+                                borderRadius: '30px',
+                                boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+                                textAlign: 'center',
+                                pointerEvents: 'auto', // Re-enable pointer events for modal content
+                                border: '2px solid var(--accent-color)',
+                                maxWidth: '90%',
+                                width: '400px'
+                            }}
+                        >
+                            <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🎉</div>
+                            <h2 style={{ fontSize: '2rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Hooray!</h2>
+                            <p style={{ fontSize: '1.2rem', color: 'var(--text-secondary)', marginBottom: '2rem', lineHeight: '1.4' }}>
+                                You have completed the <br /><span style={{ color: 'var(--accent-color)', fontWeight: 'bold' }}>{currentTrail.name}</span><br /> trip successfully!
+                            </p>
+                            <button
+                                onClick={() => setCompletionModalOpen(false)}
+                                className="btn-primary"
+                                style={{ padding: '12px 30px', fontSize: '1.1rem', borderRadius: '50px' }}
+                            >
+                                Awesome!
+                            </button>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
         </section>
     );
 };

@@ -1,16 +1,24 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
+import { API_ENDPOINTS } from '../config/api';
 import ServicesPage from './ServicesPage';
 import GalleryPage from './GalleryPage';
 import CustomizePathPage from './CustomizePathPage';
 import SpotStoriesPage from './SpotStoriesPage';
 import CommunityJourneysPage from './CommunityJourneysPage';
 import OurStory from '../components/OurStory';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 const FRAME_COUNT = 192; // Total number of frames
 const SCROLL_HEIGHT = 4000; // Total scroll height for the animation in pixels
+
+const defaultHomeContent = {
+  heroTitle: 'munnar.me',
+  heroSubtitle: 'Explore the beauty of Munnar',
+  heroButtonText: 'Explore'
+};
 
 const HomePage = () => {
   const canvasRef = useRef(null);
@@ -20,6 +28,52 @@ const HomePage = () => {
   const { theme, toggleTheme } = useTheme();
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const navigate = useNavigate();
+  const location = useLocation();
+  const [homeContent, setHomeContent] = useState(defaultHomeContent);
+
+  // Fetch home content from database
+  // Fetch home content from database
+  useEffect(() => {
+    const fetchContent = async () => {
+      try {
+        const response = await fetch(API_ENDPOINTS.CONTENT_HOME);
+        if (response.ok) {
+          const data = await response.json();
+          setHomeContent(prev => ({
+            ...prev,
+            heroTitle: data.hero_title || prev.heroTitle,
+            heroSubtitle: data.hero_subtitle || prev.heroSubtitle,
+            heroButtonText: data.hero_button_text || prev.heroButtonText
+          }));
+        }
+      } catch (error) {
+        console.error('Failed to load home content');
+      }
+    };
+    fetchContent();
+  }, []);
+
+  // Handle Scroll from Navigation
+  useEffect(() => {
+    if (location.state?.scrollTo) {
+      const element = document.getElementById(location.state.scrollTo);
+      if (element) {
+        // Short delay to ensure rendering
+        setTimeout(() => {
+          const headerOffset = 80;
+          const elementPosition = element.getBoundingClientRect().top;
+          const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+          window.scrollTo({
+            top: offsetPosition,
+            behavior: "smooth"
+          });
+          // Clear state to avoid scrolling on refresh?
+          // navigate(location.pathname, { replace: true, state: {} });
+        }, 100);
+      }
+    }
+  }, [location]);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -173,10 +227,10 @@ const HomePage = () => {
                 fontFamily: 'var(--font-display)',
                 fontWeight: '400'
               }}>
-                munnar.me
+                {homeContent.heroTitle}
               </h1>
               <button className="btn-primary" onClick={() => window.scrollTo({ top: SCROLL_HEIGHT, behavior: 'smooth' })}>
-                Explore
+                {homeContent.heroButtonText}
               </button>
             </motion.div>
           </div>
@@ -201,12 +255,37 @@ const HomePage = () => {
       </div>
 
       {/* REST OF THE SECTIONS SEAMLESSLY ATTACHED */}
-      <ServicesPage />
-      <GalleryPage />
-      <CustomizePathPage />
-      <SpotStoriesPage />
-      <OurStory />
-      <CommunityJourneysPage />
+      {/* REST OF THE SECTIONS SEAMLESSLY ATTACHED */}
+      <section id="services">
+        <ErrorBoundary>
+          <ServicesPage />
+        </ErrorBoundary>
+      </section>
+      <section id="gallery">
+        <ErrorBoundary>
+          <GalleryPage />
+        </ErrorBoundary>
+      </section>
+      <section id="customize-path">
+        <ErrorBoundary>
+          <CustomizePathPage />
+        </ErrorBoundary>
+      </section>
+      <section id="stories">
+        <ErrorBoundary>
+          <SpotStoriesPage />
+        </ErrorBoundary>
+      </section>
+      <section id="our-story">
+        <ErrorBoundary>
+          <OurStory />
+        </ErrorBoundary>
+      </section>
+      <section id="community-journeys">
+        <ErrorBoundary>
+          <CommunityJourneysPage />
+        </ErrorBoundary>
+      </section>
     </div>
   );
 };

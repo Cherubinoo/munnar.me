@@ -1,0 +1,33 @@
+# Copy this file to .env and fill in your values
+
+# Django Configuration
+SECRET_KEY=your-secret-key-change-in-production
+DEBUG=True
+
+# PostgreSQL Database Configuration (Required)
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=munnar_db
+DB_USER=postgres
+DB_PASS=your_password_here
+
+# Optional: JWT Secret (if implementing JWT auth later)
+# JWT_SECRET=your_jwt_secret_here
+
+# Optional: Google OAuth (if implementing real Google auth)
+# GOOGLE_CLIENT_ID=your_google_client_id
+# GOOGLE_CLIENT_SECRET=your_google_client_secret
+
+# Optional: OTP Service (Twilio/AWS SNS)
+# TWILIO_ACCOUNT_SID=your_twilio_sid
+# TWILIO_AUTH_TOKEN=your_twilio_token
+# TWILIO_PHONE_NUMBER=your_twilio_phone
+
+# Email Configuration (for notifications) - TO BE ADDED LATER
+# When Gmail integration is ready, uncomment and configure:
+# GMAIL_USER=your_email@gmail.com
+# GMAIL_APP_PASSWORD=your_gmail_app_password
+# EMAIL_FROM=noreply@munnar.me
+#
+# For now, email templates are generated and logged to console
+
