@@ -96,13 +96,18 @@ const CommunityJourneysPage = () => {
                 user: user?.id || null
             };
 
+            const token = localStorage.getItem('token');
             const response = await fetch(API_ENDPOINTS.REVIEWS, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': token ? `Bearer ${token}` : ''
+                },
                 body: JSON.stringify(reviewPayload)
             });
 
             if (response.ok) {
+                const reviewData = await response.json();
                 setSubmitSuccess(true);
                 // Reset form
                 setFormData({
@@ -112,13 +117,13 @@ const CommunityJourneysPage = () => {
                     detail: '',
                     verdict: ''
                 });
-                // Refresh reviews
-                await fetchReviews();
+                // Note: Review is pending approval, so it won't appear in the list yet
+                // Don't refresh reviews here since the new review is pending
                 // Close modal after brief delay
                 setTimeout(() => {
                     setShowForm(false);
                     setSubmitSuccess(false);
-                }, 1500);
+                }, 3000); // Longer delay to show success message
             } else {
                 const errorData = await response.json();
                 setSubmitError(errorData.detail || 'Failed to submit review. Please try again.');
@@ -135,15 +140,15 @@ const CommunityJourneysPage = () => {
     const marqueeReviews = reviews.length > 0 ? [...reviews, ...reviews, ...reviews] : [];
 
     return (
-        <div style={{ padding: '6rem 0', maxWidth: '100%', overflow: 'hidden' }}>
-            <div style={{ maxWidth: '1400px', margin: '0 auto 3rem', padding: '0 1rem' }}>
+        <div style={{ padding: 'clamp(3rem, 8vw, 6rem) 0', maxWidth: '100%', overflow: 'hidden' }}>
+            <div style={{ maxWidth: '1400px', margin: '0 auto clamp(2rem, 4vw, 3rem)', padding: '0 clamp(1rem, 3vw, 1rem)' }}>
                 <motion.div
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.8 }}
                 >
-                    <h2 style={{ fontSize: '2.5rem', textAlign: 'center', marginBottom: '1rem', fontWeight: 'bold' }}>{content.title}</h2>
-                    <p style={{ textAlign: 'center', color: 'var(--text-secondary)', maxWidth: '600px', margin: '0 auto', fontSize: '1.1rem', lineHeight: '1.6' }}>
+                    <h2 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', textAlign: 'center', marginBottom: '1rem', fontWeight: 'bold' }}>{content.title}</h2>
+                    <p style={{ textAlign: 'center', color: 'var(--text-secondary)', maxWidth: '600px', margin: '0 auto', fontSize: 'clamp(0.95rem, 2vw, 1.1rem)', lineHeight: '1.6', padding: '0 1rem' }}>
                         {content.description}
                     </p>
                 </motion.div>
@@ -151,12 +156,12 @@ const CommunityJourneysPage = () => {
 
             {/* Header Image if available */}
             {content.headerImage && (
-                <div style={{ maxWidth: '1400px', margin: '0 auto 3rem', padding: '0 1rem' }}>
+                <div style={{ maxWidth: '1400px', margin: '0 auto clamp(2rem, 4vw, 3rem)', padding: '0 clamp(1rem, 3vw, 1rem)' }}>
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ duration: 0.8, delay: 0.2 }}
-                        style={{ borderRadius: '24px', overflow: 'hidden', height: '350px', boxShadow: '0 20px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)' }}
+                        style={{ borderRadius: '24px', overflow: 'hidden', height: 'clamp(250px, 40vw, 350px)', boxShadow: '0 20px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)' }}
                     >
                         <img src={content.headerImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </motion.div>
@@ -176,16 +181,16 @@ const CommunityJourneysPage = () => {
                         transition={{ repeat: Infinity, ease: 'linear', duration: Math.max(30, marqueeReviews.length * 5) }}
                     >
                         {marqueeReviews.map((review, i) => (
-                            <div key={`${review.id}-${i}`} className="glass-panel" style={{ width: '400px', padding: '2rem', borderRadius: '30px', display: 'flex', gap: '1.5rem', alignItems: 'start', flexShrink: 0, border: '1px solid rgba(255,255,255,0.05)' }}>
-                                <img src={review.image || 'https://via.placeholder.com/150'} alt={review.reviewer_name} style={{ width: '60px', height: '60px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--accent-color)' }} />
-                                <div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
-                                        <h4 style={{ margin: 0, fontSize: '1.1rem' }}>{review.reviewer_name}</h4>
-                                        <span style={{ fontSize: '0.8rem', color: '#fbbf24' }}>{'⭐'.repeat(review.rating || 5)}</span>
+                            <div key={`${review.id}-${i}`} className="glass-panel" style={{ width: 'min(90vw, 400px)', padding: 'clamp(1.5rem, 3vw, 2rem)', borderRadius: '30px', display: 'flex', gap: 'clamp(1rem, 2vw, 1.5rem)', alignItems: 'start', flexShrink: 0, border: '1px solid rgba(255,255,255,0.05)' }}>
+                                <img src={review.image || 'https://via.placeholder.com/150'} alt={review.reviewer_name} style={{ width: 'clamp(50px, 8vw, 60px)', height: 'clamp(50px, 8vw, 60px)', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--accent-color)', flexShrink: 0 }} />
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px', flexWrap: 'wrap', gap: '0.5rem' }}>
+                                        <h4 style={{ margin: 0, fontSize: 'clamp(0.95rem, 2vw, 1.1rem)', wordBreak: 'break-word' }}>{review.reviewer_name}</h4>
+                                        <span style={{ fontSize: 'clamp(0.7rem, 1.5vw, 0.8rem)', color: '#fbbf24', whiteSpace: 'nowrap' }}>{'⭐'.repeat(review.rating || 5)}</span>
                                     </div>
-                                    <p style={{ margin: '0 0 10px', fontSize: '0.85rem', color: 'var(--accent-color)' }}>{review.tour_type}</p>
-                                    <p style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', fontStyle: 'italic', marginBottom: '1.5rem', lineHeight: '1.6' }}>"{review.detail}"</p>
-                                    {review.verdict && <span style={{ background: 'rgba(34, 197, 94, 0.2)', color: '#4ade80', padding: '6px 14px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 'bold' }}>{review.verdict}</span>}
+                                    <p style={{ margin: '0 0 10px', fontSize: 'clamp(0.75rem, 1.5vw, 0.85rem)', color: 'var(--accent-color)' }}>{review.tour_type}</p>
+                                    <p style={{ fontSize: 'clamp(0.85rem, 1.8vw, 0.95rem)', color: 'var(--text-secondary)', fontStyle: 'italic', marginBottom: '1.5rem', lineHeight: '1.6', wordBreak: 'break-word' }}>"{review.detail}"</p>
+                                    {review.verdict && <span style={{ background: 'rgba(34, 197, 94, 0.2)', color: '#4ade80', padding: '6px 14px', borderRadius: '20px', fontSize: 'clamp(0.7rem, 1.5vw, 0.8rem)', fontWeight: 'bold', display: 'inline-block' }}>{review.verdict}</span>}
                                 </div>
                             </div>
                         ))}
@@ -194,13 +199,13 @@ const CommunityJourneysPage = () => {
             </div>
 
             {/* Bottom Actions */}
-            <div style={{ maxWidth: '1400px', margin: '3rem auto 0', padding: '0 1rem', display: 'flex', justifyContent: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
+            <div style={{ maxWidth: '1400px', margin: 'clamp(2rem, 4vw, 3rem) auto 0', padding: '0 clamp(1rem, 3vw, 1rem)', display: 'flex', justifyContent: 'center', gap: 'clamp(1rem, 2vw, 1.5rem)', flexWrap: 'wrap' }}>
                 <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => navigate('/reviews')}
                     className="glass-panel"
-                    style={{ padding: '16px 32px', borderRadius: '16px', display: 'flex', alignItems: 'center', gap: '10px', border: '1px solid var(--glass-border)', cursor: 'pointer', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: '1rem' }}
+                    style={{ padding: 'clamp(12px, 2vw, 16px) clamp(24px, 4vw, 32px)', borderRadius: '16px', display: 'flex', alignItems: 'center', gap: '10px', border: '1px solid var(--glass-border)', cursor: 'pointer', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: 'clamp(0.9rem, 1.8vw, 1rem)' }}
                 >
                     <span style={{ fontWeight: '600' }}>Read All Reviews</span>
                 </motion.button>
@@ -210,7 +215,7 @@ const CommunityJourneysPage = () => {
                     whileTap={{ scale: 0.95 }}
                     onClick={() => setShowForm(true)}
                     className="btn-primary"
-                    style={{ padding: '16px 32px', borderRadius: '16px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '1rem', border: 'none', fontWeight: 'bold' }}
+                    style={{ padding: 'clamp(12px, 2vw, 16px) clamp(24px, 4vw, 32px)', borderRadius: '16px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: 'clamp(0.9rem, 1.8vw, 1rem)', border: 'none', fontWeight: 'bold' }}
                 >
                     <span>Share Your Experience</span>
                 </motion.button>
@@ -227,8 +232,9 @@ const CommunityJourneysPage = () => {
                             <p style={{ textAlign: 'center', color: 'var(--text-secondary)', marginBottom: '2rem' }}>Your journey inspires others.</p>
 
                             {submitSuccess && (
-                                <div style={{ background: 'rgba(34, 197, 94, 0.2)', color: '#4ade80', padding: '12px', borderRadius: '8px', marginBottom: '1rem', textAlign: 'center' }}>
-                                    ✅ Review submitted successfully!
+                                <div style={{ background: 'rgba(34, 197, 94, 0.2)', color: '#4ade80', padding: '12px', borderRadius: '8px', marginBottom: '1rem', textAlign: 'center', lineHeight: '1.6' }}>
+                                    ✅ Review submitted successfully!<br />
+                                    <span style={{ fontSize: '0.9rem', opacity: 0.9 }}>Your review is pending approval and will be visible to all users once approved by our admin team.</span>
                                 </div>
                             )}
 

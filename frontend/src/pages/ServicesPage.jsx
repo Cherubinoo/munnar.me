@@ -21,8 +21,8 @@ const ServicesPage = () => {
     const containerRef = useRef(null);
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
     const [showConnectModal, setShowConnectModal] = useState(false);
-    const [services, setServices] = useState(defaultServices);
-    const [contact, setContact] = useState(defaultContact);
+    const [services, setServices] = useState([]);
+    const [contact, setContact] = useState({ phone: '', email: '', address: '' });
     const location = useLocation();
 
     const isStandalone = location.pathname !== '/';
@@ -54,13 +54,16 @@ const ServicesPage = () => {
 
                         if (validItems.length > 0) {
                             setServices(validItems);
+                        } else {
+                            // Only use default if API returns empty and no data exists
+                            setServices(defaultServices);
                         }
                     }
 
                     setContact({
-                        phone: data.contact_phone || defaultContact.phone,
-                        email: data.contact_email || defaultContact.email,
-                        address: data.contact_address || defaultContact.address
+                        phone: data.contact_phone || '',
+                        email: data.contact_email || '',
+                        address: data.contact_address || ''
                     });
                 }
             } catch (error) {
@@ -296,7 +299,8 @@ const ServiceCard = ({ service, index, scrollYProgress, isMobile, isStandalone, 
     const opacity = useTransform(scrollYProgress, [start, end], [0, 1]);
     const scale = useTransform(scrollYProgress, [start, end], [0.5, 1]);
 
-    const style = isStandalone ? {} : { x: xPos, opacity: opacity, scale: scale };
+    // Always show bubbles, but animate only when not standalone
+    const style = isStandalone ? { opacity: 1, scale: 1 } : { x: xPos, opacity: opacity, scale: scale };
 
     return (
         <motion.div

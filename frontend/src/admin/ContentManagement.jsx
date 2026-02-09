@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import API_BASE_URL, { API_ENDPOINTS } from '../config/api';
 import TimePicker from '../components/TimePicker';
+import { getSpotImageUrl, getImageUrl } from '../utils/imageUtils';
 
 const ContentManagement = () => {
     const [activeSection, setActiveSection] = useState('home');
@@ -14,6 +15,11 @@ const ContentManagement = () => {
     const [availableSpots, setAvailableSpots] = useState([]);
     const [loadingSpots, setLoadingSpots] = useState(true);
     const [showTimePicker, setShowTimePicker] = useState({ show: false, storyId: null, position: { x: 0, y: 0 } });
+
+    // Simple helper to get token if available
+    const getToken = () => {
+        return localStorage.getItem('token') || '';
+    };
 
     const defaultContent = {
         home: {
@@ -75,6 +81,9 @@ const ContentManagement = () => {
 
     const [content, setContent] = useState(defaultContent);
     const [storiesList, setStoriesList] = useState([]);
+    const [reviewsList, setReviewsList] = useState([]);
+    const [loadingReviews, setLoadingReviews] = useState(true);
+    const [updatingReview, setUpdatingReview] = useState(null);
 
     // Fetch stories for Stories Tab
     useEffect(() => {
@@ -91,6 +100,78 @@ const ContentManagement = () => {
         };
         fetchStories();
     }, []);
+
+    // Fetch reviews for Community Journeys Tab
+    const fetchReviews = async () => {
+        setLoadingReviews(true);
+        try {
+            const token = getToken();
+            // Fetch all reviews including pending ones for admin
+            const response = await fetch(`${API_ENDPOINTS.REVIEWS}?admin=true`, {
+                headers: {
+                    'Authorization': token ? `Bearer ${token}` : '',
+                    'Content-Type': 'application/json'
+                }
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setReviewsList(data.results || data);
+            } else {
+                console.error('Failed to load reviews:', response.statusText);
+            }
+        } catch (error) {
+            console.error('Failed to load reviews:', error);
+        } finally {
+            setLoadingReviews(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchReviews();
+    }, []);
+
+    // Handle approve/reject review - ensures database update
+    const handleReviewAction = async (reviewId, action) => {
+        setUpdatingReview(reviewId);
+        try {
+            const token = getToken();
+            
+            const response = await fetch(`${API_ENDPOINTS.REVIEWS}${reviewId}/${action}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': token ? `Bearer ${token}` : ''
+                }
+            });
+
+            if (response.ok) {
+                const updatedReview = await response.json();
+                // Update the review in the list with fresh data from database
+                setReviewsList(reviewsList.map(review => 
+                    review.id === reviewId ? updatedReview : review
+                ));
+                
+                // Refresh from database to ensure consistency
+                await fetchReviews();
+                
+                alert(`Review ${action === 'approve' ? 'approved' : 'rejected'} successfully! Database updated.`);
+            } else {
+                const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+                if (response.status === 401) {
+                    alert('Session expired. Please log out and log in again as admin@munnar.me with password admin123');
+                    // Optionally redirect to login
+                    window.location.href = '/';
+                } else {
+                    alert(`Failed to ${action} review: ${errorData.error || errorData.detail || 'Unknown error'}`);
+                }
+            }
+        } catch (error) {
+            console.error(`Error ${action}ing review:`, error);
+            alert(`Error ${action === 'approve' ? 'approving' : 'rejecting'} review. Please check your connection and try again.`);
+        } finally {
+            setUpdatingReview(null);
+        }
+    };
 
     // Load content from database
     useEffect(() => {
@@ -592,6 +673,39 @@ const ContentManagement = () => {
         ));
     };
 
+    const [siteSettings, setSiteSettings] = useState({
+        is_maintenance_mode: false,
+        maintenance_message: 'We are currently performing scheduled maintenance. Please check back soon.',
+        header_content: {},
+        footer_content: {}
+    });
+
+    // Fetch site settings
+    useEffect(() => {
+        const fetchSettings = async () => {
+            try {
+                const token = getToken();
+                const response = await fetch(API_ENDPOINTS.SITE_SETTINGS, {
+                    headers: {
+                        'Authorization': token ? `Bearer ${token}` : '',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    setSiteSettings(data);
+                } else if (response.status === 401 || response.status === 403) {
+                    console.warn('Unauthorized to fetch site settings');
+                }
+            } catch (error) {
+                console.error('Failed to load site settings:', error);
+            }
+        };
+        if (activeSection === 'settings') {
+            fetchSettings();
+        }
+    }, [activeSection]);
+
     const sections = [
         { id: 'home', label: 'Home', icon: '🏠' },
         { id: 'services', label: 'Know Our Services', icon: '⚙️' },
@@ -599,7 +713,8 @@ const ContentManagement = () => {
         { id: 'designTrail', label: 'Design Your Trail', icon: '✏️' },
         { id: 'stories', label: 'Explore Stories', icon: '📚' },
         { id: 'ourStory', label: 'Our Story', icon: '📖' },
-        { id: 'community', label: 'Community Journeys', icon: '👥' }
+        { id: 'community', label: 'Community Journeys', icon: '👥' },
+        { id: 'settings', label: 'Site Settings', icon: '⚙️' }
     ];
 
     const inputStyles = {
@@ -618,6 +733,24 @@ const ContentManagement = () => {
         fontWeight: '500',
         color: '#374151',
         fontSize: '0.9rem'
+    };
+
+    const sectionTitleStyles = {
+        margin: '0 0 1.5rem',
+        color: '#111827',
+        fontSize: '1.1rem'
+    };
+
+    const saveButtonStyles = {
+        background: '#3b82f6',
+        color: 'white',
+        padding: '12px 24px',
+        borderRadius: '10px',
+        border: 'none',
+        fontSize: '0.95rem',
+        fontWeight: '600',
+        cursor: 'pointer',
+        transition: 'all 0.2s'
     };
 
     const cardStyles = {
@@ -763,7 +896,8 @@ const ContentManagement = () => {
                 marginBottom: '2rem',
                 overflowX: 'auto',
                 paddingBottom: '0.5rem',
-                flexWrap: 'wrap'
+                flexWrap: 'wrap',
+                WebkitOverflowScrolling: 'touch'
             }}>
                 {sections.map(section => (
                     <button
@@ -1110,9 +1244,10 @@ const ContentManagement = () => {
                                                                 }}
                                                             >
                                                                 <img
-                                                                    src={spot.image || '/frames/1.png'}
+                                                                    src={getSpotImageUrl(spot, '/frames/1.png')}
                                                                     alt={spot.name}
                                                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                                    onError={(e) => { e.target.onerror = null; e.target.src = '/frames/1.png'; }}
                                                                 />
                                                                 <div style={{
                                                                     position: 'absolute',
@@ -1562,6 +1697,351 @@ const ContentManagement = () => {
                     )
                 }
 
+                {/* SITE SETTINGS */}
+                {activeSection === 'settings' && (
+                    <>
+                        <div style={cardStyles}>
+                            <h3 style={sectionTitleStyles}>🔧 Site Maintenance</h3>
+                            <div style={{ display: 'grid', gap: '1.5rem' }}>
+                                <div>
+                                    <label style={labelStyles}>
+                                        <input
+                                            type="checkbox"
+                                            checked={siteSettings.is_maintenance_mode || false}
+                                            onChange={(e) => setSiteSettings({ ...siteSettings, is_maintenance_mode: e.target.checked })}
+                                            style={{ marginRight: '8px', width: '18px', height: '18px' }}
+                                        />
+                                        Enable Maintenance Mode
+                                    </label>
+                                    <p style={{ fontSize: '0.85rem', color: '#6b7280', marginTop: '0.5rem', marginLeft: '26px' }}>
+                                        When enabled, users will see a maintenance message instead of the site content.
+                                    </p>
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Maintenance Message</label>
+                                    <textarea
+                                        value={siteSettings.maintenance_message || ''}
+                                        onChange={(e) => setSiteSettings({ ...siteSettings, maintenance_message: e.target.value })}
+                                        placeholder="Enter maintenance message..."
+                                        rows={4}
+                                        style={inputStyles}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={cardStyles}>
+                            <h3 style={sectionTitleStyles}>📄 Header Content</h3>
+                            <div style={{ display: 'grid', gap: '1rem' }}>
+                                <div>
+                                    <label style={labelStyles}>Logo URL</label>
+                                    <input
+                                        type="text"
+                                        value={siteSettings.header_content?.logo || ''}
+                                        onChange={(e) => setSiteSettings({
+                                            ...siteSettings,
+                                            header_content: {
+                                                ...(siteSettings.header_content || {}),
+                                                logo: e.target.value
+                                            }
+                                        })}
+                                        placeholder="https://example.com/logo.png"
+                                        style={inputStyles}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Site Name/Title</label>
+                                    <input
+                                        type="text"
+                                        value={siteSettings.header_content?.site_name || ''}
+                                        onChange={(e) => setSiteSettings({
+                                            ...siteSettings,
+                                            header_content: {
+                                                ...(siteSettings.header_content || {}),
+                                                site_name: e.target.value
+                                            }
+                                        })}
+                                        placeholder="munnar.me"
+                                        style={inputStyles}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Navigation Links (one per line, format: Label|URL)</label>
+                                    <textarea
+                                        value={(siteSettings.header_content?.links || []).map(link => 
+                                            typeof link === 'string' ? link : `${link.label || ''}|${link.url || ''}`
+                                        ).join('\n')}
+                                        onChange={(e) => {
+                                            const links = e.target.value.split('\n').filter(l => l.trim()).map(line => {
+                                                const [label, url] = line.split('|').map(s => s.trim());
+                                                return { label: label || '', url: url || '' };
+                                            });
+                                            setSiteSettings({
+                                                ...siteSettings,
+                                                header_content: {
+                                                    ...(siteSettings.header_content || {}),
+                                                    links: links
+                                                }
+                                            });
+                                        }}
+                                        placeholder="Home|/\nAbout|/about\nContact|/contact"
+                                        rows={6}
+                                        style={inputStyles}
+                                    />
+                                    <p style={{ fontSize: '0.85rem', color: '#6b7280', marginTop: '0.5rem' }}>
+                                        Format: Label|URL (one per line)
+                                    </p>
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Additional Header Text</label>
+                                    <textarea
+                                        value={siteSettings.header_content?.text || ''}
+                                        onChange={(e) => setSiteSettings({
+                                            ...siteSettings,
+                                            header_content: {
+                                                ...(siteSettings.header_content || {}),
+                                                text: e.target.value
+                                            }
+                                        })}
+                                        placeholder="Optional header text or tagline"
+                                        rows={3}
+                                        style={inputStyles}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={cardStyles}>
+                            <h3 style={sectionTitleStyles}>📄 Footer Content</h3>
+                            <div style={{ display: 'grid', gap: '1rem' }}>
+                                <div>
+                                    <label style={labelStyles}>Copyright Text</label>
+                                    <input
+                                        type="text"
+                                        value={siteSettings.footer_content?.copyright || ''}
+                                        onChange={(e) => setSiteSettings({
+                                            ...siteSettings,
+                                            footer_content: {
+                                                ...(siteSettings.footer_content || {}),
+                                                copyright: e.target.value
+                                            }
+                                        })}
+                                        placeholder="© 2024 munnar.me. All rights reserved."
+                                        style={inputStyles}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Footer Description</label>
+                                    <textarea
+                                        value={siteSettings.footer_content?.description || ''}
+                                        onChange={(e) => setSiteSettings({
+                                            ...siteSettings,
+                                            footer_content: {
+                                                ...(siteSettings.footer_content || {}),
+                                                description: e.target.value
+                                            }
+                                        })}
+                                        placeholder="Footer description or tagline"
+                                        rows={3}
+                                        style={inputStyles}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Footer Links (one per line, format: Label|URL)</label>
+                                    <textarea
+                                        value={(siteSettings.footer_content?.links || []).map(link => 
+                                            typeof link === 'string' ? link : `${link.label || ''}|${link.url || ''}`
+                                        ).join('\n')}
+                                        onChange={(e) => {
+                                            const links = e.target.value.split('\n').filter(l => l.trim()).map(line => {
+                                                const [label, url] = line.split('|').map(s => s.trim());
+                                                return { label: label || '', url: url || '' };
+                                            });
+                                            setSiteSettings({
+                                                ...siteSettings,
+                                                footer_content: {
+                                                    ...(siteSettings.footer_content || {}),
+                                                    links: links
+                                                }
+                                            });
+                                        }}
+                                        placeholder="Privacy Policy|/privacy\nTerms|/terms\nContact|/contact"
+                                        rows={6}
+                                        style={inputStyles}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Social Media Links</label>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                                        <div>
+                                            <label style={{ ...labelStyles, fontSize: '0.85rem' }}>Facebook URL</label>
+                                            <input
+                                                type="text"
+                                                value={siteSettings.footer_content?.social?.facebook || ''}
+                                                onChange={(e) => setSiteSettings({
+                                                    ...siteSettings,
+                                                    footer_content: {
+                                                        ...(siteSettings.footer_content || {}),
+                                                        social: {
+                                                            ...(siteSettings.footer_content?.social || {}),
+                                                            facebook: e.target.value
+                                                        }
+                                                    }
+                                                })}
+                                                placeholder="https://facebook.com/..."
+                                                style={inputStyles}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style={{ ...labelStyles, fontSize: '0.85rem' }}>Instagram URL</label>
+                                            <input
+                                                type="text"
+                                                value={siteSettings.footer_content?.social?.instagram || ''}
+                                                onChange={(e) => setSiteSettings({
+                                                    ...siteSettings,
+                                                    footer_content: {
+                                                        ...(siteSettings.footer_content || {}),
+                                                        social: {
+                                                            ...(siteSettings.footer_content?.social || {}),
+                                                            instagram: e.target.value
+                                                        }
+                                                    }
+                                                })}
+                                                placeholder="https://instagram.com/..."
+                                                style={inputStyles}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style={{ ...labelStyles, fontSize: '0.85rem' }}>Twitter/X URL</label>
+                                            <input
+                                                type="text"
+                                                value={siteSettings.footer_content?.social?.twitter || ''}
+                                                onChange={(e) => setSiteSettings({
+                                                    ...siteSettings,
+                                                    footer_content: {
+                                                        ...(siteSettings.footer_content || {}),
+                                                        social: {
+                                                            ...(siteSettings.footer_content?.social || {}),
+                                                            twitter: e.target.value
+                                                        }
+                                                    }
+                                                })}
+                                                placeholder="https://twitter.com/..."
+                                                style={inputStyles}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style={{ ...labelStyles, fontSize: '0.85rem' }}>YouTube URL</label>
+                                            <input
+                                                type="text"
+                                                value={siteSettings.footer_content?.social?.youtube || ''}
+                                                onChange={(e) => setSiteSettings({
+                                                    ...siteSettings,
+                                                    footer_content: {
+                                                        ...(siteSettings.footer_content || {}),
+                                                        social: {
+                                                            ...(siteSettings.footer_content?.social || {}),
+                                                            youtube: e.target.value
+                                                        }
+                                                    }
+                                                })}
+                                                placeholder="https://youtube.com/..."
+                                                style={inputStyles}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Contact Information</label>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                                        <div>
+                                            <label style={{ ...labelStyles, fontSize: '0.85rem' }}>Email</label>
+                                            <input
+                                                type="email"
+                                                value={siteSettings.footer_content?.contact?.email || ''}
+                                                onChange={(e) => setSiteSettings({
+                                                    ...siteSettings,
+                                                    footer_content: {
+                                                        ...(siteSettings.footer_content || {}),
+                                                        contact: {
+                                                            ...(siteSettings.footer_content?.contact || {}),
+                                                            email: e.target.value
+                                                        }
+                                                    }
+                                                })}
+                                                placeholder="contact@munnar.me"
+                                                style={inputStyles}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style={{ ...labelStyles, fontSize: '0.85rem' }}>Phone</label>
+                                            <input
+                                                type="text"
+                                                value={siteSettings.footer_content?.contact?.phone || ''}
+                                                onChange={(e) => setSiteSettings({
+                                                    ...siteSettings,
+                                                    footer_content: {
+                                                        ...(siteSettings.footer_content || {}),
+                                                        contact: {
+                                                            ...(siteSettings.footer_content?.contact || {}),
+                                                            phone: e.target.value
+                                                        }
+                                                    }
+                                                })}
+                                                placeholder="+91 9876543210"
+                                                style={inputStyles}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
+                            <button
+                                onClick={async () => {
+                                    setSaving(true);
+                                    try {
+                                        const token = getToken();
+                                        
+                                        const response = await fetch(API_ENDPOINTS.SITE_SETTINGS, {
+                                            method: 'POST',
+                                            headers: {
+                                                'Content-Type': 'application/json',
+                                                'Authorization': token ? `Bearer ${token}` : ''
+                                            },
+                                            body: JSON.stringify(siteSettings)
+                                        });
+                                        if (response.ok) {
+                                            const savedData = await response.json();
+                                            setSiteSettings(savedData);
+                                            setSaved(true);
+                                            setTimeout(() => setSaved(false), 3000);
+                                            alert('Site settings saved successfully!');
+                                        } else {
+                                            const errorData = await response.json().catch(() => ({}));
+                                            if (response.status === 401) {
+                                                alert('Session expired. Please log out and log in again as admin@munnar.me with password admin123');
+                                            } else {
+                                                alert(`Failed to save: ${errorData.detail || errorData.error || 'Unknown error'}`);
+                                            }
+                                        }
+                                    } catch (error) {
+                                        console.error('Failed to save site settings:', error);
+                                        alert('Failed to save site settings. Please check your connection.');
+                                    } finally {
+                                        setSaving(false);
+                                    }
+                                }}
+                                disabled={saving}
+                                style={saveButtonStyles}
+                            >
+                                {saving ? 'Saving...' : '💾 Save Site Settings'}
+                            </button>
+                        </div>
+                    </>
+                )}
+
                 {/* COMMUNITY */}
                 {
                     activeSection === 'community' && (
@@ -1597,6 +2077,239 @@ const ContentManagement = () => {
                                 <button className="btn-primary" onClick={saveSection} disabled={saving}>
                                     {saving ? 'Saving...' : 'Save Changes'}
                                 </button>
+                            </div>
+
+                            {/* Reviews Management Section */}
+                            <div style={{ ...cardStyles, marginTop: '2rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+                                    <h3 style={{ margin: 0, color: '#111827', fontSize: '1.1rem' }}>💬 Submitted Reviews</h3>
+                                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                        <button
+                                            onClick={fetchReviews}
+                                            disabled={loadingReviews}
+                                            style={{
+                                                background: '#6b7280',
+                                                color: 'white',
+                                                padding: '8px 16px',
+                                                borderRadius: '8px',
+                                                border: 'none',
+                                                fontSize: '0.9rem',
+                                                fontWeight: '500',
+                                                cursor: loadingReviews ? 'not-allowed' : 'pointer',
+                                                opacity: loadingReviews ? 0.6 : 1
+                                            }}
+                                        >
+                                            {loadingReviews ? 'Loading...' : '🔄 Refresh'}
+                                        </button>
+                                        <a
+                                            href="http://localhost:8000/admin/api/review/"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            style={{
+                                                background: '#3b82f6',
+                                                color: 'white',
+                                                padding: '8px 16px',
+                                                borderRadius: '8px',
+                                                textDecoration: 'none',
+                                                fontSize: '0.9rem',
+                                                fontWeight: '500'
+                                            }}
+                                        >
+                                            Manage in Django Admin →
+                                        </a>
+                                    </div>
+                                </div>
+
+                                {loadingReviews ? (
+                                    <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>Loading reviews...</div>
+                                ) : reviewsList.length === 0 ? (
+                                    <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280', background: '#f9fafb', borderRadius: '12px' }}>
+                                        No reviews submitted yet.
+                                    </div>
+                                ) : (
+                                    <div style={{ display: 'grid', gap: '1rem', maxHeight: '600px', overflowY: 'auto', padding: '4px' }}>
+                                        {reviewsList.map((review) => (
+                                            <div
+                                                key={review.id}
+                                                style={{
+                                                    background: '#f9fafb',
+                                                    borderRadius: '12px',
+                                                    padding: '1rem',
+                                                    border: '1px solid #e5e7eb',
+                                                    display: 'grid',
+                                                    gridTemplateColumns: window.innerWidth <= 768 ? '1fr' : 'auto 1fr auto',
+                                                    gap: '1rem',
+                                                    alignItems: 'start'
+                                                }}
+                                            >
+                                                {/* Status Badge */}
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'center' }}>
+                                                    <div
+                                                        style={{
+                                                            padding: '6px 12px',
+                                                            borderRadius: '12px',
+                                                            fontSize: '0.75rem',
+                                                            fontWeight: '600',
+                                                            textTransform: 'uppercase',
+                                                            background:
+                                                                review.status === 'approved' ? 'rgba(34, 197, 94, 0.2)' :
+                                                                review.status === 'rejected' ? 'rgba(239, 68, 68, 0.2)' :
+                                                                'rgba(251, 191, 36, 0.2)',
+                                                            color:
+                                                                review.status === 'approved' ? '#16a34a' :
+                                                                review.status === 'rejected' ? '#dc2626' :
+                                                                '#d97706'
+                                                        }}
+                                                    >
+                                                        {review.status || 'pending'}
+                                                    </div>
+                                                    <div style={{ fontSize: '1.2rem', color: '#fbbf24' }}>
+                                                        {'⭐'.repeat(review.rating || 5)}
+                                                    </div>
+                                                </div>
+
+                                                {/* Review Content */}
+                                                <div style={{ flex: 1 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+                                                        <div
+                                                            style={{
+                                                                width: '40px',
+                                                                height: '40px',
+                                                                borderRadius: '50%',
+                                                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                color: 'white',
+                                                                fontWeight: 'bold',
+                                                                fontSize: '0.9rem'
+                                                            }}
+                                                        >
+                                                            {review.reviewer_name?.[0]?.toUpperCase() || 'R'}
+                                                        </div>
+                                                        <div>
+                                                            <div style={{ fontWeight: '600', color: '#111827', fontSize: '0.95rem' }}>
+                                                                {review.reviewer_name || 'Anonymous'}
+                                                            </div>
+                                                            {review.tour_type && (
+                                                                <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>
+                                                                    {review.tour_type}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <p style={{ margin: '0.5rem 0', color: '#374151', fontSize: '0.9rem', lineHeight: '1.5' }}>
+                                                        "{review.detail}"
+                                                    </p>
+                                                    {review.verdict && (
+                                                        <div style={{ marginTop: '0.5rem' }}>
+                                                            <span style={{
+                                                                background: 'rgba(34, 197, 94, 0.2)',
+                                                                color: '#16a34a',
+                                                                padding: '4px 10px',
+                                                                borderRadius: '8px',
+                                                                fontSize: '0.75rem',
+                                                                fontWeight: '600'
+                                                            }}>
+                                                                {review.verdict}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                    {review.created_at && (
+                                                        <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#9ca3af' }}>
+                                                            Submitted: {new Date(review.created_at).toLocaleDateString('en-US', {
+                                                                month: 'short',
+                                                                day: 'numeric',
+                                                                year: 'numeric',
+                                                                hour: '2-digit',
+                                                                minute: '2-digit'
+                                                            })}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Actions */}
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: '100px', width: window.innerWidth <= 768 ? '100%' : 'auto' }}>
+                                                    {review.status === 'pending' && (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleReviewAction(review.id, 'approve')}
+                                                                disabled={updatingReview === review.id}
+                                                                style={{
+                                                                    background: '#10b981',
+                                                                    color: 'white',
+                                                                    padding: '8px 12px',
+                                                                    borderRadius: '6px',
+                                                                    border: 'none',
+                                                                    fontSize: '0.8rem',
+                                                                    fontWeight: '500',
+                                                                    cursor: updatingReview === review.id ? 'not-allowed' : 'pointer',
+                                                                    opacity: updatingReview === review.id ? 0.6 : 1,
+                                                                    transition: 'all 0.2s',
+                                                                    width: '100%'
+                                                                }}
+                                                            >
+                                                                {updatingReview === review.id ? '...' : '✓ Approve'}
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleReviewAction(review.id, 'reject')}
+                                                                disabled={updatingReview === review.id}
+                                                                style={{
+                                                                    background: '#ef4444',
+                                                                    color: 'white',
+                                                                    padding: '8px 12px',
+                                                                    borderRadius: '6px',
+                                                                    border: 'none',
+                                                                    fontSize: '0.8rem',
+                                                                    fontWeight: '500',
+                                                                    cursor: updatingReview === review.id ? 'not-allowed' : 'pointer',
+                                                                    opacity: updatingReview === review.id ? 0.6 : 1,
+                                                                    transition: 'all 0.2s',
+                                                                    width: '100%'
+                                                                }}
+                                                            >
+                                                                {updatingReview === review.id ? '...' : '✗ Reject'}
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                    {(review.status === 'approved' || review.status === 'rejected') && (
+                                                        <div style={{
+                                                            padding: '8px 12px',
+                                                            borderRadius: '6px',
+                                                            fontSize: '0.75rem',
+                                                            fontWeight: '600',
+                                                            textAlign: 'center',
+                                                            background: review.status === 'approved' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                                                            color: review.status === 'approved' ? '#16a34a' : '#dc2626',
+                                                            width: '100%'
+                                                        }}>
+                                                            {review.status === 'approved' ? '✓ Approved' : '✗ Rejected'}
+                                                        </div>
+                                                    )}
+                                                    <a
+                                                        href={`http://localhost:8000/admin/api/review/${review.id}/change/`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        style={{
+                                                            background: '#3b82f6',
+                                                            color: 'white',
+                                                            padding: '6px 12px',
+                                                            borderRadius: '6px',
+                                                            textDecoration: 'none',
+                                                            fontSize: '0.75rem',
+                                                            textAlign: 'center',
+                                                            fontWeight: '500',
+                                                            marginTop: '0.25rem',
+                                                            display: 'block'
+                                                        }}
+                                                    >
+                                                        Edit Details
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         </>
                     )

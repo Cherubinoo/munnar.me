@@ -206,15 +206,10 @@
 
 ## Database Connection Details
 
-### Django ORM (Primary)
+### Django ORM
 - **Engine**: `django.db.backends.postgresql`
 - **Connection Pool**: Managed by Django
 - **Migrations**: `python manage.py migrate`
-
-### Sequelize (Legacy - Not Recommended)
-- **Dialect**: `postgres`
-- **Connection**: Direct Sequelize instance
-- **Sync**: `sequelize.sync()` (not recommended for production)
 
 ## Notes
 

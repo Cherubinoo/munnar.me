@@ -1,5 +1,6 @@
 from django.db import models
 from django.core.validators import EmailValidator
+from django.contrib.auth.hashers import make_password, check_password
 
 
 class User(models.Model):
@@ -17,6 +18,7 @@ class User(models.Model):
     name = models.CharField(max_length=255)
     email = models.EmailField(unique=True, validators=[EmailValidator()], null=True, blank=True)
     phone = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    password = models.CharField(max_length=128, blank=True, null=True)  # Hashed password
     avatar = models.URLField(max_length=500, blank=True, null=True)
     provider = models.CharField(max_length=20, choices=PROVIDER_CHOICES, default='email')
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='user')
@@ -33,18 +35,36 @@ class User(models.Model):
     @property
     def is_admin(self):
         return self.role == 'admin'
+    
+    def set_password(self, raw_password):
+        """Hash and set the password"""
+        self.password = make_password(raw_password)
+    
+    def check_password(self, raw_password):
+        """Check if the provided password matches"""
+        if not self.password:
+            return False
+        return check_password(raw_password, self.password)
 
 
 class Spot(models.Model):
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
-    image = models.URLField(max_length=500, blank=True, null=True)
+    image = models.ImageField(upload_to='spots/', blank=True, null=True)
+    image_url = models.URLField(max_length=500, blank=True, null=True)  # Fallback for external URLs
     category = models.CharField(max_length=100, blank=True, null=True)
     ideal_time = models.CharField(max_length=100, blank=True, null=True)  # e.g., 'Early Morning'
     rush_hour = models.CharField(max_length=100, blank=True, null=True)  # e.g., '10 AM - 2 PM'
     latitude = models.FloatField(null=True, blank=True)
     longitude = models.FloatField(null=True, blank=True)
     entry_fee = models.IntegerField(default=0)
+    
+    @property
+    def image_display(self):
+        """Return image URL from either uploaded image or image_url field"""
+        if self.image:
+            return self.image.url
+        return self.image_url or None
 
     class Meta:
         db_table = 'spots'
@@ -108,6 +128,12 @@ class SiteContent(models.Model):
 
 
 class Review(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending Approval'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+    
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviews')
     reviewer_name = models.CharField(max_length=255)  # E.g. "Sarah J."
     tour_type = models.CharField(max_length=255, blank=True, null=True) # E.g. "3-Day Munnar Escape"
@@ -115,7 +141,9 @@ class Review(models.Model):
     detail = models.TextField()
     rating = models.IntegerField(default=5)
     image = models.URLField(max_length=500, blank=True, null=True) # Avatar or trip photo
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'reviews'
@@ -123,6 +151,10 @@ class Review(models.Model):
 
     def __str__(self):
         return f"{self.reviewer_name} - {self.rating}*"
+    
+    @property
+    def is_approved(self):
+        return self.status == 'approved'
 
 
 class SpotStory(models.Model):
@@ -285,3 +317,33 @@ class CommunityPage(models.Model):
 
     def __str__(self):
         return "Community Page Content"
+
+
+class SiteSettings(models.Model):
+    """Site-wide settings including maintenance mode"""
+    is_maintenance_mode = models.BooleanField(default=False)
+    maintenance_message = models.TextField(
+        default='We are currently performing scheduled maintenance. Please check back soon.',
+        blank=True
+    )
+    header_content = models.JSONField(default=dict, blank=True)  # For header customization
+    footer_content = models.JSONField(default=dict, blank=True)  # For footer customization
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'site_settings'
+        verbose_name_plural = 'Site Settings'
+
+    def __str__(self):
+        return "Site Settings"
+    
+    def save(self, *args, **kwargs):
+        # Ensure only one instance exists
+        self.pk = 1
+        super().save(*args, **kwargs)
+    
+    @classmethod
+    def get_settings(cls):
+        """Get or create the singleton settings instance"""
+        obj, created = cls.objects.get_or_create(pk=1)
+        return obj

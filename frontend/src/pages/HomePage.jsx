@@ -29,7 +29,7 @@ const HomePage = () => {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const navigate = useNavigate();
   const location = useLocation();
-  const [homeContent, setHomeContent] = useState(defaultHomeContent);
+  const [homeContent, setHomeContent] = useState({ heroTitle: '', heroSubtitle: '', heroButtonText: '' });
 
   // Fetch home content from database
   // Fetch home content from database
@@ -39,12 +39,11 @@ const HomePage = () => {
         const response = await fetch(API_ENDPOINTS.CONTENT_HOME);
         if (response.ok) {
           const data = await response.json();
-          setHomeContent(prev => ({
-            ...prev,
-            heroTitle: data.hero_title || prev.heroTitle,
-            heroSubtitle: data.hero_subtitle || prev.heroSubtitle,
-            heroButtonText: data.hero_button_text || prev.heroButtonText
-          }));
+          setHomeContent({
+            heroTitle: data.hero_title || defaultHomeContent.heroTitle,
+            heroSubtitle: data.hero_subtitle || defaultHomeContent.heroSubtitle,
+            heroButtonText: data.hero_button_text || defaultHomeContent.heroButtonText
+          });
         }
       } catch (error) {
         console.error('Failed to load home content');

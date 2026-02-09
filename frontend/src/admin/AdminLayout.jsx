@@ -19,6 +19,7 @@ const AdminLayout = () => {
         if (path === '/admin/analytics') return 'Analytics';
         if (path === '/admin/content') return 'Content Management';
         if (path === '/admin/spots') return 'Manage Spots';
+        if (path === '/admin/campaigns') return 'Email Campaigns';
         return 'Admin Panel';
     };
 
@@ -53,6 +54,31 @@ const AdminLayout = () => {
                     <NavLink to="/admin/spots" className={({ isActive }) => `admin-link ${isActive ? 'active' : ''}`} style={navStyle}>
                         <span>📍</span> {isSidebarOpen && "Manage Spots"}
                     </NavLink>
+                    <NavLink to="/admin/campaigns" className={({ isActive }) => `admin-link ${isActive ? 'active' : ''}`} style={navStyle}>
+                        <span>📧</span> {isSidebarOpen && "Email Campaigns"}
+                    </NavLink>
+                    <button 
+                        onClick={() => window.open('http://localhost:8000/admin/api/user/create-superuser/', '_blank')}
+                        style={{ 
+                            ...navStyle, 
+                            width: '100%', 
+                            border: 'none', 
+                            cursor: 'pointer', 
+                            textAlign: 'left',
+                            background: 'transparent',
+                            color: '#d1d5db'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.background = '#374151';
+                            e.currentTarget.style.color = 'white';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.background = 'transparent';
+                            e.currentTarget.style.color = '#d1d5db';
+                        }}
+                    >
+                        <span>👑</span> {isSidebarOpen && "Create Super User"}
+                    </button>
                 </nav>
 
                 <div style={{ padding: '1rem', borderTop: '1px solid #374151' }}>

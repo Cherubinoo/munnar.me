@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import User, Spot, Journey, JourneySpot, Review, SpotStory, HomePage, ServiceItem, ServicesPage, JourneyPackage, JourneyPage, DesignTrailFeature, DesignTrailPage, StoriesPage, OurStoryPage, CommunityPage
+from .models import User, Spot, Journey, JourneySpot, Review, SpotStory, HomePage, ServiceItem, ServicesPage, JourneyPackage, JourneyPage, DesignTrailFeature, DesignTrailPage, StoriesPage, OurStoryPage, CommunityPage, SiteSettings
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -9,14 +9,23 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['id', 'name', 'email', 'phone', 'avatar', 'provider', 'role', 'is_active', 'is_admin', 'joined_at']
         read_only_fields = ['id', 'joined_at', 'is_admin']
+        extra_kwargs = {
+            'password': {'write_only': True, 'required': False}
+        }
 
 
 class SpotSerializer(serializers.ModelSerializer):
+    image_display = serializers.SerializerMethodField()
+    
     class Meta:
         model = Spot
-        fields = ['id', 'name', 'description', 'image', 'category', 'ideal_time', 
+        fields = ['id', 'name', 'description', 'image', 'image_url', 'image_display', 'category', 'ideal_time', 
                   'rush_hour', 'latitude', 'longitude', 'entry_fee']
-        read_only_fields = ['id']
+        read_only_fields = ['id', 'image_display']
+    
+    def get_image_display(self, obj):
+        """Return the display image URL (uploaded image or image_url)"""
+        return obj.image_display
 
 
 class JourneySpotSerializer(serializers.ModelSerializer):
@@ -83,8 +92,8 @@ class JourneySerializer(serializers.ModelSerializer):
 class ReviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = Review
-        fields = ['id', 'user', 'reviewer_name', 'tour_type', 'verdict', 'detail', 'rating', 'image', 'created_at']
-        read_only_fields = ['id', 'created_at']
+        fields = ['id', 'user', 'reviewer_name', 'tour_type', 'verdict', 'detail', 'rating', 'image', 'status', 'created_at', 'approved_at']
+        read_only_fields = ['id', 'created_at', 'approved_at']  # Status can be updated via approve/reject actions
 
 
 class SpotStorySerializer(serializers.ModelSerializer):
@@ -175,3 +184,57 @@ class CommunityPageSerializer(serializers.ModelSerializer):
     class Meta:
         model = CommunityPage
         fields = '__all__'
+
+
+class SiteSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SiteSettings
+        fields = '__all__'
+        read_only_fields = ['updated_at']
+
+
+# Email Campaign Serializers
+try:
+    from .campaign_models import EmailCampaign, CampaignRecipient
+    
+    class CampaignRecipientSerializer(serializers.ModelSerializer):
+        class Meta:
+            model = CampaignRecipient
+            fields = ['id', 'email', 'status', 'sent_at', 'error_message']
+            read_only_fields = ['id', 'status', 'sent_at', 'error_message']
+    
+    class EmailCampaignSerializer(serializers.ModelSerializer):
+        recipient_count = serializers.SerializerMethodField()
+        created_by_name = serializers.SerializerMethodField()
+        
+        class Meta:
+            model = EmailCampaign
+            fields = [
+                'id', 'title', 'subject', 'body', 'html_body',
+                'send_to_all', 'recipient_emails',
+                'status', 'scheduled_at', 'sent_at',
+                'total_recipients', 'sent_count', 'failed_count',
+                'created_by', 'created_by_name', 'created_at', 'updated_at',
+                'recipient_count'
+            ]
+            read_only_fields = [
+                'id', 'sent_at', 'total_recipients', 'sent_count', 
+                'failed_count', 'created_by', 'created_at', 'updated_at'
+            ]
+        
+        def get_recipient_count(self, obj):
+            return obj.get_recipient_count()
+        
+        def get_created_by_name(self, obj):
+            return obj.created_by.name if obj.created_by else None
+    
+    class EmailCampaignCreateSerializer(serializers.ModelSerializer):
+        class Meta:
+            model = EmailCampaign
+            fields = [
+                'title', 'subject', 'body', 'html_body',
+                'send_to_all', 'recipient_emails', 'scheduled_at'
+            ]
+except ImportError:
+    # Models not available yet (migrations not run)
+    pass

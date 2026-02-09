@@ -19,15 +19,22 @@ import Dashboard from './admin/Dashboard';
 import Analytics from './admin/Analytics';
 import ContentManagement from './admin/ContentManagement';
 import ManageSpots from './admin/ManageSpots';
+import EmailCampaigns from './admin/EmailCampaigns';
 import ProtectedRoute from './components/ProtectedRoute'; // Ensure this is imported if not already
+import MaintenanceMode from './components/MaintenanceMode';
+import ErrorBoundary from './components/ErrorBoundary';
+import { ToastProvider } from './components/Toast';
 
 function App() {
   return (
-    <AuthProvider>
-      <ThemeProvider>
-        <Router>
-          <main className="app-container">
-            <Navbar />
+    <ErrorBoundary>
+      <AuthProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <Router>
+              <MaintenanceMode>
+                <main className="app-container">
+                  <Navbar />
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/services" element={<ServicesPage />} />
@@ -47,16 +54,20 @@ function App() {
                 </ProtectedRoute>
               }>
                 <Route index element={<Dashboard />} />
-                <Route path="analytics" element={<Analytics />} />
-                <Route path="content" element={<ContentManagement />} />
-                <Route path="spots" element={<ManageSpots />} />
-              </Route>
+                    <Route path="analytics" element={<Analytics />} />
+                    <Route path="content" element={<ContentManagement />} />
+                    <Route path="spots" element={<ManageSpots />} />
+                    <Route path="campaigns" element={<EmailCampaigns />} />
+                  </Route>
             </Routes>
             <Footer />
-          </main>
-        </Router>
+                </main>
+              </MaintenanceMode>
+            </Router>
+          </ToastProvider>
       </ThemeProvider>
     </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

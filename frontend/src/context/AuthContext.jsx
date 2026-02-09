@@ -21,27 +21,44 @@ export const AuthProvider = ({ children }) => {
             if (storedUser) {
                 try {
                     const parsedUser = JSON.parse(storedUser);
+                    // Set user immediately to keep them logged in
                     setUser(parsedUser);
 
-                    // Verify with backend if API is available
+                    // Verify with backend if API is available (non-blocking)
                     try {
-                        const res = await fetch(API_ENDPOINTS.USER_BY_ID(parsedUser.id));
+                        const token = localStorage.getItem('token');
+                        const res = await fetch(API_ENDPOINTS.USER_BY_ID(parsedUser.id), {
+                            headers: {
+                                'Authorization': token ? `Bearer ${token}` : '',
+                                'Content-Type': 'application/json'
+                            }
+                        });
+                        
                         if (res.status === 404) {
-                            console.warn("User session invalid (user not found in DB). Logging out.");
-                            localStorage.removeItem('munnar_user');
-                            setUser(null);
+                            // User doesn't exist in DB - only log out if user is actually deleted
+                            console.warn("User not found in database. Keeping local session.");
+                            // Don't log out - keep user logged in locally
+                        } else if (res.status === 401 || res.status === 403) {
+                            // Token expired or invalid, but user data exists - keep logged in
+                            // Token will be refreshed on next login
+                            console.log("Token expired, but keeping user logged in.");
+                            // Keep user logged in - they can still use the app
                         } else if (res.ok) {
-                            // Optionally update local user data with fresh data
+                            // Update local user data with fresh data from backend
                             const freshData = await res.json();
-                            setUser(prev => ({ ...prev, ...freshData }));
+                            saveUser({ ...parsedUser, ...freshData });
                         }
                     } catch (netError) {
                         // Network error - backend might be down, keep local user for offline mode
                         console.log("Could not verify session (backend unreachable), keeping local state.");
+                        // User stays logged in
                     }
 
                 } catch (e) {
+                    console.error("Error parsing stored user:", e);
                     localStorage.removeItem('munnar_user');
+                    localStorage.removeItem('token');
+                    setUser(null);
                 }
             }
             setLoading(false);
@@ -68,25 +85,20 @@ export const AuthProvider = ({ children }) => {
 
             if (res.ok) {
                 const data = await res.json();
+                // Store JWT token if provided
+                if (data.token) {
+                    localStorage.setItem('token', data.token);
+                }
                 saveUser(data);
                 return { success: true };
             } else {
-                throw new Error('Google auth failed');
+                const errorData = await res.json().catch(() => ({}));
+                throw new Error(errorData.detail || 'Google auth failed');
             }
         } catch (error) {
             console.error("Google Login Error:", error);
-            // Fallback to local mock user if backend is unavailable
-            const mockUser = {
-                id: Date.now(),
-                ...userData,
-                provider: 'google',
-                role: 'user',
-                joinedAt: new Date().toISOString()
-            };
-            saveUser(mockUser);
-            return { success: true };
-        } finally {
             setLoading(false);
+            throw error; // Don't create mock users - require real authentication
         }
     };
 
@@ -106,6 +118,10 @@ export const AuthProvider = ({ children }) => {
                 setLoading(false);
                 return { isNew: true, email };
             } else {
+                // Store JWT token if provided
+                if (data.token) {
+                    localStorage.setItem('token', data.token);
+                }
                 saveUser(data);
                 setLoading(false);
                 return { success: true };
@@ -129,6 +145,10 @@ export const AuthProvider = ({ children }) => {
 
             if (res.ok) {
                 const data = await res.json();
+                // Store JWT token if provided
+                if (data.token) {
+                    localStorage.setItem('token', data.token);
+                }
                 saveUser(data);
                 setLoading(false);
                 return { success: true };
@@ -137,19 +157,8 @@ export const AuthProvider = ({ children }) => {
             }
         } catch (error) {
             console.error("Email Signup Error:", error);
-            // Fallback to local user
-            const localUser = {
-                id: Date.now(),
-                email,
-                name,
-                provider: 'email',
-                role: 'user',
-                avatar: 'https://via.placeholder.com/150',
-                joinedAt: new Date().toISOString()
-            };
-            saveUser(localUser);
             setLoading(false);
-            return { success: true };
+            throw error; // Don't create mock users - require real authentication
         }
     };
 
@@ -186,6 +195,10 @@ export const AuthProvider = ({ children }) => {
                 setLoading(false);
                 return { isNew: true };
             } else {
+                // Store JWT token if provided
+                if (data.token) {
+                    localStorage.setItem('token', data.token);
+                }
                 saveUser(data);
                 setLoading(false);
                 return { success: true };
@@ -208,6 +221,10 @@ export const AuthProvider = ({ children }) => {
 
             if (res.ok) {
                 const data = await res.json();
+                // Store JWT token if provided
+                if (data.token) {
+                    localStorage.setItem('token', data.token);
+                }
                 saveUser(data);
                 setLoading(false);
                 return { success: true };
@@ -216,34 +233,77 @@ export const AuthProvider = ({ children }) => {
             }
         } catch (error) {
             console.error("Phone Signup Error:", error);
-            // Fallback to local user
-            const localUser = {
-                id: Date.now(),
-                name,
-                phone,
-                email: email || '',
-                provider: 'phone',
-                role: 'user',
-                avatar: 'https://via.placeholder.com/150',
-                joinedAt: new Date().toISOString()
-            };
-            saveUser(localUser);
             setLoading(false);
-            return { success: true };
+            throw error; // Don't create mock users - require real authentication
         }
     };
 
     const logout = () => {
         setUser(null);
         localStorage.removeItem('munnar_user');
+        localStorage.removeItem('token');
+    };
+
+    const refreshToken = async () => {
+        // Try to refresh token using refresh token if available
+        const refreshToken = localStorage.getItem('refresh_token');
+        if (refreshToken) {
+            try {
+                const res = await fetch(`${API_ENDPOINTS.USERS.replace('/users/', '/token/refresh/')}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ refresh: refreshToken })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('token', data.access);
+                    if (data.refresh) {
+                        localStorage.setItem('refresh_token', data.refresh);
+                    }
+                    return data.access;
+                }
+            } catch (error) {
+                console.error('Failed to refresh token:', error);
+            }
+        }
+        return null;
+    };
+
+    const reAuthenticate = async (email, password) => {
+        // Re-authenticate user to get fresh token
+        try {
+            const res = await fetch(API_ENDPOINTS.USER_LOGIN, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.token) {
+                    localStorage.setItem('token', data.token);
+                    if (data.refresh) {
+                        localStorage.setItem('refresh_token', data.refresh);
+                    }
+                    saveUser(data);
+                    return true;
+                }
+            }
+        } catch (error) {
+            console.error('Re-authentication failed:', error);
+        }
+        return false;
     };
 
     const updateUser = async (updates) => {
         if (!user) return;
         try {
+            const token = localStorage.getItem('token');
             const res = await fetch(API_ENDPOINTS.USER_BY_ID(user.id), {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': token ? `Bearer ${token}` : ''
+                },
                 body: JSON.stringify(updates)
             });
 
@@ -398,7 +458,9 @@ export const AuthProvider = ({ children }) => {
             deleteJourney,
             refreshUserJourneys,
             logout,
-            updateUser
+            updateUser,
+            refreshToken,
+            reAuthenticate
         }}>
             {children}
         </AuthContext.Provider>

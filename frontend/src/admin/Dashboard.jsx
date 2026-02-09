@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { API_ENDPOINTS } from '../config/api';
 
 const Dashboard = () => {
+    const navigate = useNavigate();
     const [stats, setStats] = useState({
         totalSpots: 0,
         totalUsers: 0,
@@ -104,16 +106,19 @@ const Dashboard = () => {
                             icon="➕"
                             text="Add New Spot"
                             description="Create a new tourist destination"
+                            onClick={() => navigate('/admin/spots')}
                         />
                         <ActionItem
                             icon="👤"
                             text="Manage Users"
                             description="View and edit user accounts"
+                            onClick={() => window.open('http://localhost:8000/admin/api/user/', '_blank')}
                         />
                         <ActionItem
                             icon="📊"
                             text="View Analytics"
                             description="Check site traffic and engagement"
+                            onClick={() => navigate('/admin/analytics')}
                         />
                     </div>
                 </div>
@@ -153,17 +158,33 @@ const StatCard = ({ title, value, icon, color, subtitle }) => (
     </div>
 );
 
-const ActionItem = ({ icon, text, description }) => (
-    <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '1rem',
-        padding: '1rem',
-        background: '#f9fafb',
-        borderRadius: '8px',
-        cursor: 'pointer',
-        transition: 'background 0.2s'
-    }}>
+const ActionItem = ({ icon, text, description, onClick }) => (
+    <div 
+        onClick={onClick}
+        style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1rem',
+            padding: '1rem',
+            background: '#f9fafb',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            transition: 'all 0.2s',
+            border: '1px solid transparent'
+        }}
+        onMouseEnter={(e) => {
+            e.currentTarget.style.background = '#f3f4f6';
+            e.currentTarget.style.borderColor = '#d1d5db';
+            e.currentTarget.style.transform = 'translateY(-2px)';
+            e.currentTarget.style.boxShadow = '0 4px 6px rgba(0,0,0,0.1)';
+        }}
+        onMouseLeave={(e) => {
+            e.currentTarget.style.background = '#f9fafb';
+            e.currentTarget.style.borderColor = 'transparent';
+            e.currentTarget.style.transform = 'translateY(0)';
+            e.currentTarget.style.boxShadow = 'none';
+        }}
+    >
         <span style={{ fontSize: '1.5rem' }}>{icon}</span>
         <div>
             <div style={{ fontWeight: '500', color: '#374151' }}>{text}</div>

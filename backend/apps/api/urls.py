@@ -4,8 +4,11 @@ from .views import (
     UserViewSet, SpotViewSet, JourneyViewSet, ReviewViewSet, SpotStoryViewSet, 
     site_content, site_content_section,
     HomePageViewSet, ServicesPageViewSet, JourneyPageViewSet, 
-    DesignTrailPageViewSet, StoriesPageViewSet, OurStoryPageViewSet, CommunityPageViewSet
+    DesignTrailPageViewSet, StoriesPageViewSet, OurStoryPageViewSet, CommunityPageViewSet,
+    SiteSettingsViewSet, maintenance_check
 )
+from .health import health_check, health_db, health_cache, health_full
+from .upload_views import upload_image, upload_multiple_images
 
 router = DefaultRouter()
 router.register(r'users', UserViewSet, basename='user')
@@ -22,11 +25,22 @@ router.register(r'content/design-trail', DesignTrailPageViewSet, basename='conte
 router.register(r'content/stories', StoriesPageViewSet, basename='content-stories')
 router.register(r'content/our-story', OurStoryPageViewSet, basename='content-our-story')
 router.register(r'content/community', CommunityPageViewSet, basename='content-community')
+router.register(r'settings', SiteSettingsViewSet, basename='site-settings')
 
 urlpatterns = [
     path('', include(router.urls)),
     # Legacy paths kept for backward compatibility during migration
     path('legacy-content/', site_content, name='site-content'),
     path('legacy-content/<str:section>/', site_content_section, name='site-content-section'),
+    # Maintenance check endpoint
+    path('maintenance-check/', maintenance_check, name='maintenance-check'),
+    # Health check endpoints
+    path('health/', health_check, name='health-check'),
+    path('health/db/', health_db, name='health-db'),
+    path('health/cache/', health_cache, name='health-cache'),
+    path('health/full/', health_full, name='health-full'),
+    # File upload endpoints
+    path('upload/image/', upload_image, name='upload-image'),
+    path('upload/images/', upload_multiple_images, name='upload-multiple-images'),
 ]
 

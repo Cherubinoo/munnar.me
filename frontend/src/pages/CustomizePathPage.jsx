@@ -7,8 +7,8 @@ import L from 'leaflet';
 
 // Import API endpoints
 import { API_ENDPOINTS } from '../config/api';
-// Keep ENTRY_POINTS from static data (or move to content management later)
-import { ENTRY_POINTS } from '../data/spots';
+import { getSpotImageUrl } from '../utils/imageUtils';
+// Entry points will be fetched from database
 
 // Fix for default Leaflet markers in React
 delete L.Icon.Default.prototype._getIconUrl;
@@ -38,10 +38,18 @@ const CustomizePath = () => {
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [entryPoint, setEntryPoint] = useState('');
+    const [entryPoints, setEntryPoints] = useState([]);
     const [myPath, setMyPath] = useState([]);
     const [viewMode, setViewMode] = useState('list');
     const [authModalOpen, setAuthModalOpen] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
+    const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+    
+    useEffect(() => {
+        const handleResize = () => setIsMobile(window.innerWidth < 1024);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     // Spots from database
     const [allSpots, setAllSpots] = useState([]);
@@ -152,7 +160,7 @@ const CustomizePath = () => {
                         id: spot.id,
                         name: spot.name,
                         description: spot.description || '',
-                        image: spot.image || '/frames/1.png',
+                        image: getSpotImageUrl(spot),
                         lat: spot.latitude || 10.0889,
                         lng: spot.longitude || 77.0595,
                         timing: spot.ideal_time || 'Morning',
@@ -166,7 +174,26 @@ const CustomizePath = () => {
                 setLoadingSpots(false);
             }
         };
+        
+        const fetchEntryPoints = async () => {
+            try {
+                const response = await fetch(`${API_ENDPOINTS.SPOTS}entry-points/`);
+                if (response.ok) {
+                    const data = await response.json();
+                    setEntryPoints(data.entry_points || []);
+                } else {
+                    // Fallback to default if API fails
+                    setEntryPoints(['Kochi', 'Coimbatore', 'Madurai', 'Theni']);
+                }
+            } catch (error) {
+                console.error('Failed to fetch entry points:', error);
+                // Fallback to default if API fails
+                setEntryPoints(['Kochi', 'Coimbatore', 'Madurai', 'Theni']);
+            }
+        };
+        
         fetchSpots();
+        fetchEntryPoints();
 
         // Fetch page content
         const fetchContent = async () => {
@@ -313,19 +340,24 @@ const CustomizePath = () => {
         <section style={{ background: 'var(--bg-primary)', overflow: 'hidden' }}>
 
             {/* SECTION 1: CUSTOMIZE PATH */}
-            <div style={{ padding: '6rem 1rem 4rem', minHeight: '100vh', position: 'relative' }}>
+            <div style={{ padding: 'clamp(3rem, 8vw, 6rem) clamp(1rem, 4vw, 2rem)', minHeight: '100vh', position: 'relative' }}>
                 <motion.div
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.8 }}
                 >
-                    <h2 style={{ textAlign: 'center', fontSize: '3.5rem', marginBottom: '1rem', fontWeight: 'bold' }}>{pageContent.title}</h2>
-                    <p style={{ textAlign: 'center', color: 'var(--text-secondary)', marginBottom: '4rem', fontSize: '1.2rem', maxWidth: '600px', margin: '0 auto 4rem' }}>
+                    <h2 style={{ textAlign: 'center', fontSize: 'clamp(2rem, 5vw, 3.5rem)', marginBottom: '1rem', fontWeight: 'bold' }}>{pageContent.title}</h2>
+                    <p style={{ textAlign: 'center', color: 'var(--text-secondary)', marginBottom: '4rem', fontSize: 'clamp(1rem, 2vw, 1.2rem)', maxWidth: '600px', margin: '0 auto 4rem', padding: '0 1rem' }}>
                         {pageContent.description}
                     </p>
                 </motion.div>
 
-                <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '3rem', alignItems: 'start' }}>
+                <div style={{ 
+                    maxWidth: '1400px', 
+                    margin: '0 auto', 
+                    gap: 'clamp(1.5rem, 4vw, 3rem)', 
+                    alignItems: 'start' 
+                }} className="responsive-grid-customize">
 
                     {/* Left Column: Controls */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
@@ -410,7 +442,7 @@ const CustomizePath = () => {
                                             boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.05)'
                                         }}>
                                         <option value="" style={{ color: 'var(--text-primary)', background: 'var(--bg-secondary)' }}>Select City</option>
-                                        {ENTRY_POINTS.map(pt => <option key={pt} value={pt} style={{ color: 'var(--text-primary)', background: 'var(--bg-secondary)' }}>{pt}</option>)}
+                                        {entryPoints.map(pt => <option key={pt} value={pt} style={{ color: 'var(--text-primary)', background: 'var(--bg-secondary)' }}>{pt}</option>)}
                                     </select>
                                 </div>
                             </div>

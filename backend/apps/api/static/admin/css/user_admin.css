@@ -1,0 +1,286 @@
+/* Enhanced User Admin Styling */
+
+/* Changelist improvements */
+#changelist {
+    background: #f9fafb;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+#changelist table {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+#changelist thead th {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: 600;
+    padding: 16px 12px;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    border: none;
+}
+
+#changelist tbody tr {
+    transition: all 0.2s ease;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+#changelist tbody tr:hover {
+    background: #f9fafb;
+    transform: translateX(2px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+#changelist tbody td {
+    padding: 16px 12px;
+    vertical-align: middle;
+}
+
+/* Form improvements */
+.module {
+    background: white;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 24px;
+    margin: 20px 0;
+}
+
+.module h2 {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 12px 16px;
+    margin: -24px -24px 20px -24px;
+    border-radius: 12px 12px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-row {
+    padding: 16px 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.form-row:last-child {
+    border-bottom: none;
+}
+
+.form-row label {
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+    display: block;
+    font-size: 13px;
+}
+
+.form-row input[type="text"],
+.form-row input[type="email"],
+.form-row input[type="password"],
+.form-row input[type="tel"],
+.form-row input[type="url"],
+.form-row select {
+    padding: 10px 14px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    width: 100%;
+    max-width: 500px;
+    transition: all 0.2s;
+}
+
+.form-row input:focus,
+.form-row select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.help {
+    color: #6b7280;
+    font-size: 12px;
+    margin-top: 6px;
+    font-style: italic;
+}
+
+/* Submit buttons */
+.submit-row {
+    background: #f9fafb;
+    padding: 20px;
+    margin: 24px -24px -24px -24px;
+    border-radius: 0 0 12px 12px;
+    border-top: 2px solid #f3f4f6;
+}
+
+.submit-row input[type="submit"],
+.submit-row .button {
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.2s;
+    border: none;
+    cursor: pointer;
+}
+
+.submit-row input[type="submit"].default {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.submit-row input[type="submit"].default:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.submit-row .button {
+    background: #6b7280;
+    color: white;
+}
+
+.submit-row .button:hover {
+    background: #4b5563;
+}
+
+/* Object tools (Create Super User button) */
+.object-tools {
+    margin-bottom: 20px;
+}
+
+.object-tools li {
+    display: inline-block;
+    margin-left: 10px;
+}
+
+.object-tools a.addlink {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.2s;
+    box-shadow: 0 2px 4px rgba(16, 185, 129, 0.3);
+}
+
+.object-tools a.addlink:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+}
+
+/* Filters sidebar */
+#changelist-filter {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 16px;
+}
+
+#changelist-filter h2 {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 10px 12px;
+    margin: -16px -16px 16px -16px;
+    border-radius: 8px 8px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#changelist-filter h3 {
+    color: #374151;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 16px;
+    margin-bottom: 8px;
+}
+
+#changelist-filter a {
+    color: #3b82f6;
+    text-decoration: none;
+    padding: 6px 8px;
+    display: block;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+#changelist-filter a:hover {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+#changelist-filter .selected {
+    background: #dbeafe;
+    color: #1e40af;
+    font-weight: 600;
+}
+
+/* Search bar */
+#changelist-search {
+    background: white;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+#changelist-search input {
+    padding: 10px 14px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    width: 100%;
+    max-width: 400px;
+}
+
+#changelist-search input:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+/* Messages */
+.messagelist {
+    margin-bottom: 20px;
+}
+
+.messagelist li {
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    font-weight: 500;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.messagelist li.success {
+    background: #d1fae5;
+    color: #065f46;
+    border-left: 4px solid #10b981;
+}
+
+.messagelist li.error {
+    background: #fee2e2;
+    color: #991b1b;
+    border-left: 4px solid #ef4444;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    #changelist table {
+        font-size: 12px;
+    }
+    
+    #changelist thead th,
+    #changelist tbody td {
+        padding: 10px 8px;
+    }
+}
+

@@ -102,7 +102,7 @@ const ProfilePage = () => {
 
     const trails = user.trails || [];
 
-    // --- MOCK LOGIC FOR STATS ---
+    // Calculate stats from real user data (journeys/trails)
     const calculateLevel = (count) => {
         if (count > 5) return { label: 'Ranger', color: '#10b981', icon: '🌲' };
         if (count > 2) return { label: 'Scout', color: '#f59e0b', icon: '🧭' };
@@ -110,15 +110,29 @@ const ProfilePage = () => {
     };
 
     const level = calculateLevel(trails.length);
-    const totalSpots = trails.reduce((acc, trail) => acc + (trail.spots?.length || 0), 0);
+    // Calculate total spots from actual journey data
+    const totalSpots = trails.reduce((acc, trail) => {
+        if (trail.spots && Array.isArray(trail.spots)) {
+            return acc + trail.spots.length;
+        }
+        return acc;
+    }, 0);
+    // Estimate distance based on spots (average 4.2km per spot)
     const totalKm = (totalSpots * 4.2).toFixed(1);
 
-    // Mock Badges
+    // Badges based on real user achievements
     const badges = [
         { id: 1, name: 'First Step', icon: '🦶', unlocked: trails.length > 0, desc: 'Created your first journey' },
         { id: 2, name: 'Munnar Explorer', icon: '🍃', unlocked: totalSpots > 5, desc: 'Visited 5+ locations' },
-        { id: 3, name: 'Peak Conqueror', icon: '⛰️', unlocked: trails.some(t => t.name.includes('Peak')), desc: 'Planned a high-altitude trip' },
-        { id: 4, name: 'Early Bird', icon: '🌅', unlocked: false, desc: 'Started a trip before 6 AM' },
+        { id: 3, name: 'Peak Conqueror', icon: '⛰️', unlocked: trails.some(t => t.name && t.name.toLowerCase().includes('peak')), desc: 'Planned a high-altitude trip' },
+        { id: 4, name: 'Early Bird', icon: '🌅', unlocked: trails.some(t => {
+            // Check if any journey has a start_date before 6 AM
+            if (t.start_date) {
+                const startDate = new Date(t.start_date);
+                return startDate.getHours() < 6;
+            }
+            return false;
+        }), desc: 'Started a trip before 6 AM' },
     ];
 
     const upcomingTrip = trails.length > 0 ? trails[trails.length - 1] : null;
@@ -176,7 +190,7 @@ const ProfilePage = () => {
                         </div>
                         <div>
                             <span style={{ display: 'block', fontSize: '0.9rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px' }}>Member Since</span>
-                            <span style={{ fontSize: '1.1rem', fontWeight: '500' }}>{user.joinedAt ? new Date(user.joinedAt).getFullYear() : '2024'}</span>
+                            <span style={{ fontSize: '1.1rem', fontWeight: '500' }}>{user.joined_at ? new Date(user.joined_at).getFullYear() : new Date().getFullYear()}</span>
                         </div>
                     </div>
                 </div>

@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { API_ENDPOINTS } from '../config/api';
+import { getImageUrl } from '../utils/imageUtils';
 
 const JourneyPackages = () => {
     const [journeyContent, setJourneyContent] = useState({
@@ -77,7 +78,7 @@ const JourneyPackages = () => {
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', height: '250px' }}>
                                 <div style={{ position: 'relative' }}>
                                     <img
-                                        src={pkg.image || '/frames/1.png'}
+                                        src={getImageUrl(pkg.image)}
                                         alt={pkg.title}
                                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     />
@@ -87,7 +88,7 @@ const JourneyPackages = () => {
                                 </div>
                                 <div style={{ position: 'relative' }}>
                                     <img
-                                        src={pkg.image2 || '/frames/50.png'}
+                                        src={getImageUrl(pkg.image2, '/frames/50.png')}
                                         alt={pkg.title}
                                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     />

@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-This is a **tourism platform** for Munnar, Kerala, featuring a dual-backend architecture (Django + Express.js) with a React frontend. The project is in a **transition state** - migrating from Express.js/Sequelize to Django REST Framework, but both backends currently exist.
+This is a **tourism platform** for Munnar, Kerala, featuring a Django REST Framework backend with a React frontend.
 
 ---
 
@@ -15,17 +15,11 @@ This is a **tourism platform** for Munnar, Kerala, featuring a dual-backend arch
 - **Port**: 3000 (default Vite dev server)
 - **Build Output**: `frontend/dist/`
 
-### **Backend - Django** (`backend/`) ⭐ **PRIMARY BACKEND**
+### **Backend - Django** (`backend/`)
 - **Framework**: Django 4.2.7 + Django REST Framework 3.14.0
 - **Database**: PostgreSQL (configured via `.env`)
 - **Port**: 8000
-- **Status**: **Active** - This is the main backend according to `DJANGO_SETUP.md`
-
-### **Backend - Express.js** (`backend/`) ⚠️ **LEGACY**
-- **Framework**: Express.js 5.2.1 + Sequelize ORM
-- **Database**: PostgreSQL (same database, different ORM)
-- **Port**: 5000
-- **Status**: **Deprecated** - According to `DJANGO_SETUP.md`, "The Express.js backend is no longer needed"
+- **Status**: **Active** - Primary backend
 
 ---
 
@@ -33,7 +27,7 @@ This is a **tourism platform** for Munnar, Kerala, featuring a dual-backend arch
 
 ### **Database Type**: PostgreSQL
 - **Database Name**: `munnar_db` (configurable via `.env`)
-- **Connection**: Both backends connect to the same PostgreSQL database
+- **Connection**: Django ORM connects to PostgreSQL database
 
 ### **Django Models** (Primary - in `backend/apps/api/models.py`)
 
@@ -149,22 +143,6 @@ DATABASES = {
 - `DB_HOST` (default: `localhost`)
 - `DB_PORT` (default: `5432`)
 
-### **Express.js Connection** (`backend/src/config/database.js`)
-```javascript
-const sequelize = new Sequelize(
-    process.env.DB_NAME,
-    process.env.DB_USER,
-    process.env.DB_PASS,
-    {
-        host: process.env.DB_HOST,
-        port: process.env.DB_PORT || 5432,
-        dialect: 'postgres',
-        logging: false
-    }
-);
-```
-**Note**: Uses same environment variables as Django
-
 ---
 
 ## 🌐 API Endpoints
@@ -213,12 +191,6 @@ const sequelize = new Sequelize(
 #### **Admin Panel**
 - `http://localhost:8000/admin/` - Django admin interface
 
-### **Express.js** (Port 5000) ⚠️ **LEGACY**
-
-#### Base URL: `http://localhost:5000/api/`
-
-**Note**: These endpoints exist but are deprecated. Frontend should use Django endpoints.
-
 ---
 
 ## 📁 Folder Structure
@@ -236,26 +208,10 @@ munnar.me/
 │   ├── core/                       # Django project settings
 │   │   ├── settings.py            # Main config (DB, CORS, etc.)
 │   │   └── urls.py                # Root URL config
-│   ├── src/                        # Express.js backend (LEGACY)
-│   │   ├── config/
-│   │   │   └── database.js        # Sequelize connection
-│   │   ├── models/                # Sequelize models
-│   │   │   ├── User.js
-│   │   │   ├── Spot.js
-│   │   │   └── Journey.js
-│   │   ├── routes/                # Express routes
-│   │   │   ├── index.js
-│   │   │   ├── users.js
-│   │   │   ├── spots.js
-│   │   │   └── journeys.js
-│   │   └── services/
-│   │       └── emailService.js    # Email templates (not implemented)
-│   ├── server.js                   # Express.js entry point
 │   ├── manage.py                   # Django management script
 │   ├── requirements.txt            # Python dependencies
-│   ├── package.json                # Node.js dependencies
 │   ├── ENV_TEMPLATE.txt           # Environment variables template
-│   └── db.sqlite3                  # SQLite (if used, should be PostgreSQL)
+│   └── media/                      # Media files (spots, stories)
 │
 ├── frontend/
 │   ├── src/
@@ -343,30 +299,16 @@ DB_PASS=your_password_here
 
 ## ⚠️ Issues & Observations
 
-### **1. Dual Backend Architecture**
-- **Problem**: Both Django and Express.js backends exist, causing confusion
-- **Status**: Express.js is marked as deprecated but still present
-- **Recommendation**: Remove Express.js backend or clearly document which to use
-
-### **2. Missing Import in Django Views**
+### **1. Missing Import in Django Views**
 - **File**: `backend/apps/api/views.py`
 - **Issue**: `JourneySpotSerializer` is used on line 151 but not imported
 - **Fix Required**: Add to imports: `from .serializers import ..., JourneySpotSerializer`
 
-### **3. Database Migration State**
-- **SQLite File Present**: `db.sqlite3` exists but should use PostgreSQL
-- **Recommendation**: Ensure migrations are run against PostgreSQL, not SQLite
-
-### **4. Email Service Not Implemented**
-- **File**: `backend/src/services/emailService.js`
-- **Status**: Only generates templates, doesn't send emails
-- **TODO**: Implement Gmail integration (commented in code)
-
-### **5. Frontend API Configuration**
+### **2. Frontend API Configuration**
 - **Current**: Points to Django (`localhost:8000`)
 - **Status**: ✅ Correctly configured
 
-### **6. Environment Variables**
+### **3. Environment Variables**
 - **Template**: `ENV_TEMPLATE.txt` exists
 - **Required**: Create `.env` file from template before running
 
@@ -376,7 +318,7 @@ DB_PASS=your_password_here
 
 ### **Prerequisites**
 1. **Python 3.8+** (for Django)
-2. **Node.js** (for frontend, optional for Express.js)
+2. **Node.js** (for frontend)
 3. **PostgreSQL 12+** (database)
 4. **pip** (Python package manager)
 
@@ -437,14 +379,13 @@ site_content (key, content, updated_at)
 
 ## 🎯 Recommendations
 
-1. **Remove Express.js Backend**: Clean up legacy code
-2. **Fix Missing Import**: Add `JourneySpotSerializer` to views.py imports
-3. **Implement Authentication**: Add JWT or session-based auth
-4. **Complete Email Service**: Implement Gmail integration
-5. **Database Verification**: Ensure PostgreSQL is used, not SQLite
-6. **API Documentation**: Consider adding Swagger/OpenAPI docs
-7. **Testing**: Add unit tests for models and views
-8. **Error Handling**: Standardize error responses across API
+1. **Fix Missing Import**: Add `JourneySpotSerializer` to views.py imports
+2. **Implement Authentication**: Add JWT or session-based auth
+3. **Database Verification**: Ensure PostgreSQL is used, not SQLite
+4. **API Documentation**: Consider adding Swagger/OpenAPI docs
+5. **Testing**: Add unit tests for models and views
+6. **Error Handling**: Standardize error responses across API
+7. **Email Service**: Implement email notifications for user actions
 
 ---
 
@@ -454,17 +395,15 @@ site_content (key, content, updated_at)
 |-----------|-----------|---------|
 | Frontend | React | 18.2.0 |
 | Frontend Build | Vite | 4.3.9 |
-| Backend (Primary) | Django | 4.2.7 |
+| Backend | Django | 4.2.7 |
 | API Framework | Django REST Framework | 3.14.0 |
 | Database | PostgreSQL | 12+ |
-| Database ORM (Django) | Django ORM | Built-in |
-| Database ORM (Legacy) | Sequelize | 6.37.7 |
-| Backend (Legacy) | Express.js | 5.2.1 |
+| Database ORM | Django ORM | Built-in |
 | Maps | Leaflet, Google Maps | - |
 | Animations | Framer Motion | 12.29.0 |
 
 ---
 
 **Last Updated**: Based on current codebase analysis
-**Status**: Project in active development with migration from Express.js to Django
+**Status**: Project in active development with Django REST Framework backend
 

@@ -1,0 +1,192 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block title %}Create Super User | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a>
+    &rsaquo; <a href="{% url 'admin:api_user_changelist' %}">Users</a>
+    &rsaquo; Create Super User
+</div>
+{% endblock %}
+
+{% block content %}
+<h1>Create Super User</h1>
+
+{% if messages %}
+    <ul class="messagelist">
+        {% for message in messages %}
+            <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>
+        {% endfor %}
+    </ul>
+{% endif %}
+
+<div class="module">
+    <form method="post" id="create-superuser-form">
+        {% csrf_token %}
+        <fieldset class="module aligned">
+            <h2>Super User Information</h2>
+            
+            <div class="form-row">
+                <div>
+                    <label for="id_name" class="required">Name:</label>
+                    <input type="text" name="name" id="id_name" required maxlength="255" style="width: 300px;">
+                    <p class="help">Enter the full name of the super user.</p>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div>
+                    <label for="id_email" class="required">Email:</label>
+                    <input type="email" name="email" id="id_email" required maxlength="255" style="width: 300px;">
+                    <p class="help">Enter a valid email address. This will be used for login.</p>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div>
+                    <label for="id_password" class="required">Password:</label>
+                    <input type="password" name="password" id="id_password" required minlength="8" style="width: 300px;">
+                    <p class="help">Password must be at least 8 characters long.</p>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div>
+                    <label for="id_confirm_password" class="required">Confirm Password:</label>
+                    <input type="password" name="confirm_password" id="id_confirm_password" required minlength="8" style="width: 300px;">
+                    <p class="help">Re-enter the password to confirm.</p>
+                </div>
+            </div>
+        </fieldset>
+        
+        <div class="submit-row">
+            <input type="submit" value="Create Super User" class="default" name="_save">
+            <a href="{% url 'admin:api_user_changelist' %}" class="button">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+document.getElementById('create-superuser-form').addEventListener('submit', function(e) {
+    const password = document.getElementById('id_password').value;
+    const confirmPassword = document.getElementById('id_confirm_password').value;
+    
+    if (password !== confirmPassword) {
+        e.preventDefault();
+        alert('Passwords do not match!');
+        return false;
+    }
+    
+    if (password.length < 8) {
+        e.preventDefault();
+        alert('Password must be at least 8 characters long!');
+        return false;
+    }
+});
+</script>
+
+<style>
+.module {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 20px;
+    margin: 20px 0;
+}
+
+.form-row {
+    margin-bottom: 20px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.form-row:last-child {
+    border-bottom: none;
+}
+
+.form-row label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #333;
+}
+
+.form-row label.required::after {
+    content: " *";
+    color: #ba2121;
+}
+
+.form-row input[type="text"],
+.form-row input[type="email"],
+.form-row input[type="password"] {
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.form-row .help {
+    margin-top: 5px;
+    color: #666;
+    font-size: 12px;
+}
+
+.submit-row {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+}
+
+.submit-row input[type="submit"],
+.submit-row .button {
+    padding: 10px 20px;
+    background: #417690;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    margin-right: 10px;
+}
+
+.submit-row input[type="submit"]:hover {
+    background: #205067;
+}
+
+.submit-row .button {
+    background: #ba2121;
+}
+
+.submit-row .button:hover {
+    background: #a41515;
+}
+
+.messagelist {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 20px 0;
+}
+
+.messagelist li {
+    padding: 10px 15px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+}
+
+.messagelist li.success {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.messagelist li.error {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+</style>
+{% endblock %}
+

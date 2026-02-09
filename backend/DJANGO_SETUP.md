@@ -102,11 +102,8 @@ The server will start on `http://localhost:8000`
 
 ## Frontend Integration
 
-Update your frontend API calls from:
-- `http://localhost:5000/api/*` (Express.js)
-
-To:
-- `http://localhost:8000/api/*` (Django)
+The frontend should use the Django API endpoints:
+- `http://localhost:8000/api/*` (Django REST Framework)
 
 ## Troubleshooting
 
@@ -126,7 +123,7 @@ To:
 
 ## Notes
 
-- The Express.js backend (`server.js`) is no longer needed
-- All database operations now go through Django ORM
+- All database operations go through Django ORM
 - Django admin panel available at `/admin/` for managing data
+- Frontend API configuration points to Django backend at `http://localhost:8000`
 

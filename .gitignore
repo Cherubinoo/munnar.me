@@ -71,3 +71,8 @@ build/
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# SSH Keys
+*.pub
+munnar.me
+munnar.me.pub

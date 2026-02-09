@@ -1,5 +1,5 @@
 // API Configuration - Django Backend
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 export const API_ENDPOINTS = {
     // Users
@@ -9,6 +9,7 @@ export const API_ENDPOINTS = {
     USER_PHONE_AUTH: `${API_BASE_URL}/api/users/auth/phone/`,
     USER_PHONE_COMPLETE: `${API_BASE_URL}/api/users/auth/phone/complete/`,
     USER_EMAIL_AUTH: `${API_BASE_URL}/api/users/auth/email/`,
+    USER_LOGIN: `${API_BASE_URL}/api/users/auth/login/`,
 
     // Spots
     SPOTS: `${API_BASE_URL}/api/spots/`,
@@ -32,6 +33,32 @@ export const API_ENDPOINTS = {
     CONTENT_STORIES: `${API_BASE_URL}/api/content/stories/`,
     CONTENT_OUR_STORY: `${API_BASE_URL}/api/content/our-story/`,
     CONTENT_COMMUNITY: `${API_BASE_URL}/api/content/community/`,
+
+    // Site Settings
+    SITE_SETTINGS: `${API_BASE_URL}/api/settings/`,
+    MAINTENANCE_CHECK: `${API_BASE_URL}/api/maintenance-check/`,
+
+    // Health Checks
+    HEALTH: `${API_BASE_URL}/api/health/`,
+    HEALTH_DB: `${API_BASE_URL}/api/health/db/`,
+    HEALTH_CACHE: `${API_BASE_URL}/api/health/cache/`,
+    HEALTH_FULL: `${API_BASE_URL}/api/health/full/`,
+
+    // File Upload
+    UPLOAD_IMAGE: `${API_BASE_URL}/api/upload/image/`,
+    UPLOAD_IMAGES: `${API_BASE_URL}/api/upload/images/`,
+
+    // Analytics
+    ANALYTICS: `${API_BASE_URL}/api/analytics/`,
+    ANALYTICS_ENDPOINT: (path) => `${API_BASE_URL}/api/analytics/endpoint/${path}/`,
+
+    // Email Campaigns
+    CAMPAIGNS: `${API_BASE_URL}/api/campaigns/`,
+    CAMPAIGN: (id) => `${API_BASE_URL}/api/campaigns/${id}/`,
+    CAMPAIGN_SEND: (id) => `${API_BASE_URL}/api/campaigns/${id}/send/`,
+    CAMPAIGN_TEST: (id) => `${API_BASE_URL}/api/campaigns/${id}/test_send/`,
+    CAMPAIGN_RECIPIENTS: (id) => `${API_BASE_URL}/api/campaigns/${id}/recipients/`,
+    CAMPAIGN_STATS: `${API_BASE_URL}/api/campaigns/stats/`,
 
     // Legacy (Deprecated)
     CONTENT: `${API_BASE_URL}/api/legacy-content/`,

@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react'; // Add useEffect
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom'; // Add useLocation, useNavigate
 import confetti from 'canvas-confetti';
-import { ALL_SPOTS } from '../data/spots';
 import { API_ENDPOINTS } from '../config/api';
+import { getSpotImageUrl } from '../utils/imageUtils';
 import { useAuth } from '../context/AuthContext';
 import AuthModal from '../components/AuthModal';
 import DeleteWidget from '../components/DeleteWidget';
@@ -14,6 +14,7 @@ const GalleryPage = () => {
     const [hoveredSpot, setHoveredSpot] = useState(null);
     const [authModalOpen, setAuthModalOpen] = useState(false);
     const [completionModalOpen, setCompletionModalOpen] = useState(false);
+    const [isMobileView, setIsMobileView] = useState(window.innerWidth < 768);
     const [pageContent, setPageContent] = useState({
         title: 'Curate Your Journey',
         description: 'Mark your milestones. Watch the path unfold.'
@@ -32,16 +33,11 @@ const GalleryPage = () => {
     // Trail Data Configuration
     const [allSpots, setAllSpots] = useState([]); // Store all available spots
 
-    // Trail Data Configuration
+    // Trail Data Configuration - Only use API data, no hardcoded trails
     const [dynamicTrails, setDynamicTrails] = useState([]);
-    const defaultTrails = [
-        { id: 0, name: "Misty Beginnings", spots: ALL_SPOTS.slice(0, 3) },
-        { id: 1, name: "Heart of Munnar", spots: ALL_SPOTS.slice(3, 7) },
-        { id: 2, name: "The High Peaks", spots: ALL_SPOTS.slice(7, 12) }
-    ];
-
-    const location = useLocation(); // Import useLocation
-    const trails = dynamicTrails.length > 0 ? [...dynamicTrails, ...(user?.trails || [])] : [...defaultTrails, ...(user?.trails || [])];
+    const location = useLocation();
+    // Only use API trails and user journeys - no hardcoded default trails
+    const trails = [...dynamicTrails, ...(user?.trails || [])];
 
     console.log("GalleryPage Trails Updated:", trails.map(t => t.id));
 
@@ -92,8 +88,7 @@ const GalleryPage = () => {
                                 timing: s.ideal_time || s.timing,
                                 idealTime: s.ideal_time,
                                 rushHour: s.rush_hour,
-                                // Ensure image has a fallback
-                                image: s.image || '/frames/1.png'
+                                image: getSpotImageUrl(s)
                             }));
 
                             return {
@@ -164,22 +159,35 @@ const GalleryPage = () => {
         }, 250);
     };
 
+    // Handle mobile view resize
+    useEffect(() => {
+        const handleResize = () => setIsMobileView(window.innerWidth < 768);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
+
     // Calculate Curve Points
-    // Coordinate Space: 1000 x 300
-    const WIDTH = 1000;
-    const HEIGHT = 300;
+    // Coordinate Space: 1000 x 300 (horizontal) or 300 x 1000 (vertical on mobile)
+    const WIDTH = isMobileView ? 300 : 1000;
+    const HEIGHT = isMobileView ? 1000 : 300;
 
     const getPoint = (index, total) => {
-        const x = (index / (total - 1)) * WIDTH;
-        const padding = 60; // Padding from edges
-        // Adjust x to fit within padding
-        const safeX = padding + (x * (WIDTH - 2 * padding) / WIDTH);
-
-        // Sine wave for curve
-        // Center Y is HEIGHT / 2
-        // Amplitude 50
-        const y = (HEIGHT / 2) + Math.sin((index / (total - 1)) * Math.PI) * 60;
-        return { x: safeX, y };
+        if (isMobileView) {
+            // Vertical layout for mobile
+            const y = (index / (total - 1)) * HEIGHT;
+            const padding = 60;
+            const safeY = padding + (y * (HEIGHT - 2 * padding) / HEIGHT);
+            // Center X with slight sine wave for visual interest
+            const x = (WIDTH / 2) + Math.sin((index / (total - 1)) * Math.PI) * 30;
+            return { x, y: safeY };
+        } else {
+            // Horizontal layout for desktop
+            const x = (index / (total - 1)) * WIDTH;
+            const padding = 60;
+            const safeX = padding + (x * (WIDTH - 2 * padding) / WIDTH);
+            const y = (HEIGHT / 2) + Math.sin((index / (total - 1)) * Math.PI) * 60;
+            return { x: safeX, y };
+        }
     };
 
     const generatePath = (total) => {
@@ -299,7 +307,7 @@ const GalleryPage = () => {
                         <DeleteWidget
                             onDelete={async () => {
                                 await deleteJourney(currentTrail.id);
-                                if (defaultTrails.length > 0) setSelectedTrail(defaultTrails[0].id);
+                                if (dynamicTrails.length > 0) setSelectedTrail(dynamicTrails[0].id);
                             }}
                         />
                     </div>
@@ -354,12 +362,12 @@ const GalleryPage = () => {
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: '1200px', margin: '0 auto', width: '100%', position: 'relative' }}>
 
                 {/* Visual Container */}
-                <div style={{ position: 'relative', width: '100%', height: '400px' }}>
+                <div style={{ position: 'relative', width: '100%', height: isMobileView ? '600px' : '400px' }}>
 
                     {/* SVG Curve Layer */}
                     <svg
                         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-                        preserveAspectRatio="none"
+                        preserveAspectRatio="xMidYMid meet"
                         style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', overflow: 'visible', pointerEvents: 'none', zIndex: 0 }}
                     >
                         {/* Background Track (Dashed) */}
@@ -424,9 +432,10 @@ const GalleryPage = () => {
                                     }}
                                 >
                                     <img
-                                        src={spot.image}
+                                        src={getSpotImageUrl(spot, '/frames/1.png')}
                                         alt={spot.name}
                                         style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', opacity: isVisited ? 0.7 : 1, transition: 'opacity 0.3s' }}
+                                        onError={(e) => { e.target.onerror = null; e.target.src = '/frames/1.png'; }}
                                     />
 
                                     {/* Visited Checkmark */}
@@ -454,7 +463,7 @@ const GalleryPage = () => {
                                             >
                                                 {/* Ideal Time Card */}
                                                 <div style={{ flex: 1, position: 'relative', borderRadius: '16px', overflow: 'hidden', height: '120px' }}>
-                                                    <img src={spot.image} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                    <img src={getSpotImageUrl(spot, '/frames/1.png')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.onerror = null; e.target.src = '/frames/1.png'; }} />
                                                     <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(0,128,0,0.85)', padding: '6px' }}>
                                                         <span style={{ color: 'white', fontSize: '0.75rem', fontWeight: 'bold', display: 'block', textAlign: 'center' }}>✨ Ideal: {spot.idealTime}</span>
                                                     </div>
@@ -462,7 +471,7 @@ const GalleryPage = () => {
 
                                                 {/* Peak Time Card */}
                                                 <div style={{ flex: 1, position: 'relative', borderRadius: '16px', overflow: 'hidden', height: '120px' }}>
-                                                    <img src={spot.image} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'sepia(0.8) contrast(1.2)' }} />
+                                                    <img src={getSpotImageUrl(spot, '/frames/1.png')} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'sepia(0.8) contrast(1.2)' }} onError={(e) => { e.target.onerror = null; e.target.src = '/frames/1.png'; }} />
                                                     <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(220,38,38,0.85)', padding: '6px' }}>
                                                         <span style={{ color: 'white', fontSize: '0.75rem', fontWeight: 'bold', display: 'block', textAlign: 'center' }}>⚠️ Rush: {spot.rushHour}</span>
                                                     </div>

@@ -229,7 +229,7 @@ const ManageSpots = () => {
                                     <td style={tdStyle}>#{spot.id}</td>
                                     <td style={tdStyle}>
                                         <img
-                                            src={spot.image || '/placeholder.jpg'}
+                                            src={getSpotImageUrl(spot, '/placeholder.jpg')}
                                             alt={spot.name}
                                             style={{ width: '50px', height: '50px', borderRadius: '8px', objectFit: 'cover', background: '#f3f4f6' }}
                                             onError={(e) => { e.target.src = 'https://via.placeholder.com/50'; }}

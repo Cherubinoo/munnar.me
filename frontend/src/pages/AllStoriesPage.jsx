@@ -86,7 +86,7 @@ const AllStoriesPage = () => {
                             style={{ position: 'relative', height: '400px', borderRadius: '24px', overflow: 'hidden', cursor: 'pointer', border: '1px solid var(--glass-border)', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
                         >
                             <motion.img
-                                src={story.image || (story.spot && story.spot.image) || '/frames/1.png'}
+                                src={getStoryImageUrl(story)}
                                 alt={story.title}
                                 onError={(e) => { e.target.onerror = null; e.target.src = '/frames/1.png'; }}
                                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}

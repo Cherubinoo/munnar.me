@@ -63,7 +63,9 @@ const Navbar = () => {
         zIndex: 1000,
         background: isScrolled ? 'rgba(0,0,0,0.85)' : 'rgba(0,0,0,0.4)',
         backdropFilter: 'blur(12px)',
-        padding: isScrolled ? '0.8rem 2rem' : '1.5rem 2rem',
+        padding: isScrolled 
+          ? (isMobile ? '0.6rem 1rem' : '0.8rem 2rem')
+          : (isMobile ? '1rem 1rem' : '1.5rem 2rem'),
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
@@ -72,7 +74,13 @@ const Navbar = () => {
       }}>
         {/* Logo */}
         <NavLink to="/" style={{ textDecoration: 'none', zIndex: 1001 }}>
-          <h2 style={{ color: 'white', margin: 0, fontSize: '2.2rem', fontWeight: '400', fontFamily: 'var(--font-display)' }}>munnar.me</h2>
+          <h2 style={{ 
+            color: 'white', 
+            margin: 0, 
+            fontSize: isMobile ? '1.5rem' : '2.2rem', 
+            fontWeight: '400', 
+            fontFamily: 'var(--font-display)' 
+          }}>munnar.me</h2>
         </NavLink>
 
         {/* Navigation Container */}
